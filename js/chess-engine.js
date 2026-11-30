@@ -384,11 +384,23 @@ class ChessEngine {
   // Select a square and get valid moves
   selectSquare(row, col) {
     const piece = this.board[row][col];
+
+    // Click on own piece
     if (piece && piece.color === this.currentPlayer) {
+      // Clicking the already-selected piece deselects it
+      if (this.selectedSquare && this.selectedSquare[0] === row && this.selectedSquare[1] === col) {
+        this.selectedSquare = null;
+        this.validMoves = [];
+        return { type: 'deselected' };
+      }
+      // Select this piece (or switch selection to another own piece)
       this.selectedSquare = [row, col];
       this.validMoves = this.getLegalMoves(row, col);
       return { type: 'selected', validMoves: this.validMoves };
-    } else if (this.selectedSquare) {
+    }
+
+    // Click on empty square or enemy piece while a piece is selected — try to move
+    if (this.selectedSquare) {
       const [sr, sc] = this.selectedSquare;
       const moveResult = this.executeMove(sr, sc, row, col);
       if (moveResult) {
@@ -396,11 +408,13 @@ class ChessEngine {
         this.validMoves = [];
         return { type: 'moved', moveInfo: moveResult };
       } else {
+        // Illegal target — clear selection
         this.selectedSquare = null;
         this.validMoves = [];
         return { type: 'deselected' };
       }
     }
+
     return { type: 'none' };
   }
 
