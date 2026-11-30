@@ -1,4 +1,4 @@
-/* ===== CHATURANGA - Ancient Indian Chess ===== */
+/* ===== TERRAIN WAR: Chess Realms ===== */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Cinzel+Decorative:wght@400;700&display=swap');
 
 :root {
@@ -8,7 +8,7 @@
   --saffron: #FF9933;
   --ivory: #FFFFF0;
   --dark-bg: #0D0A05;
-  --panel-bg: rgba(10, 7, 2, 0.88);
+  --panel-bg: rgba(10, 7, 2, 0.90);
   --border-gold: 1px solid rgba(212, 175, 55, 0.5);
   --text-glow: 0 0 10px rgba(212, 175, 55, 0.8);
 }
@@ -22,13 +22,124 @@ body {
   width: 100vw; height: 100vh;
 }
 
+/* ===== START SCREEN ===== */
+#start-screen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at center, #0d1a2e 0%, #050a14 50%, #000 100%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000;
+}
+
+.start-content {
+  text-align: center;
+  color: var(--gold);
+  animation: startFadeIn 1.2s ease;
+  max-width: 500px;
+  padding: 20px;
+}
+
+@keyframes startFadeIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.start-emblem {
+  font-size: 72px;
+  animation: emblemFloat 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 24px #D4AF37);
+  display: block;
+  margin-bottom: 16px;
+}
+@keyframes emblemFloat {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50%       { transform: translateY(-12px) rotate(5deg); }
+}
+
+.start-title {
+  font-size: 3.4rem;
+  font-weight: 900;
+  letter-spacing: 0.4em;
+  color: var(--gold);
+  text-shadow: 0 0 40px var(--saffron), var(--text-glow);
+  font-family: 'Cinzel Decorative', serif;
+}
+
+.start-subtitle {
+  font-size: 1.1rem;
+  letter-spacing: 0.6em;
+  color: var(--saffron);
+  font-family: 'Cinzel Decorative', serif;
+  margin-bottom: 10px;
+}
+
+.start-tagline {
+  font-size: 0.8rem;
+  letter-spacing: 0.25em;
+  color: rgba(212,175,55,0.65);
+  margin-bottom: 24px;
+}
+
+.start-divider {
+  width: 240px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 20px auto;
+}
+
+.start-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.feature-item {
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  color: rgba(212,175,55,0.75);
+}
+
+.start-btn {
+  background: transparent;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  padding: 16px 48px;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: block;
+  margin: 0 auto 16px;
+  position: relative;
+  overflow: hidden;
+}
+.start-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent 40%, rgba(212,175,55,0.1) 60%);
+  transform: translateX(-100%);
+  transition: transform 0.4s;
+}
+.start-btn:hover::before { transform: translateX(100%); }
+.start-btn:hover {
+  background: rgba(212,175,55,0.15);
+  box-shadow: 0 0 40px rgba(212,175,55,0.6), inset 0 0 20px rgba(212,175,55,0.1);
+  transform: scale(1.03);
+}
+
+.start-controls-hint {
+  font-size: 0.65rem;
+  color: rgba(212,175,55,0.4);
+  letter-spacing: 0.2em;
+}
+
 /* ===== LOADING SCREEN ===== */
 #loading-screen {
   position: fixed; inset: 0;
   background: radial-gradient(ellipse at center, #1a0a00 0%, #0a0500 50%, #000 100%);
   display: flex; align-items: center; justify-content: center;
   z-index: 1000;
-  animation: loadFadeIn 1s ease;
 }
 
 .loading-content {
@@ -37,49 +148,48 @@ body {
 }
 
 .om-symbol {
-  font-size: 80px;
-  animation: omPulse 2s ease-in-out infinite;
-  filter: drop-shadow(0 0 20px #FF9933);
+  font-size: 70px;
+  animation: omPulse 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px #D4AF37);
+  display: block;
+  margin-bottom: 10px;
 }
-
 @keyframes omPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.8; }
+  50%       { transform: scale(1.15); opacity: 0.7; }
 }
 
 .loading-content h1 {
-  font-size: 3rem;
-  letter-spacing: 0.3em;
+  font-size: 2.4rem;
+  letter-spacing: 0.35em;
   color: var(--gold);
   text-shadow: var(--text-glow), 0 0 30px var(--saffron);
-  margin: 10px 0;
+  font-family: 'Cinzel Decorative', serif;
+  margin-bottom: 4px;
 }
-
 .loading-content h2 {
-  font-size: 1.8rem;
+  font-size: 1rem;
   letter-spacing: 0.5em;
   color: var(--saffron);
   font-family: 'Cinzel Decorative', serif;
   margin-bottom: 8px;
 }
-
 .loading-content p {
-  font-size: 0.9rem;
-  letter-spacing: 0.3em;
-  color: rgba(212, 175, 55, 0.7);
-  margin-bottom: 40px;
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  color: rgba(212,175,55,0.65);
+  margin-bottom: 36px;
 }
 
 .loading-bar-container {
   width: 300px;
   height: 4px;
-  background: rgba(212, 175, 55, 0.2);
+  background: rgba(212,175,55,0.15);
   border-radius: 2px;
-  margin: 0 auto 15px;
+  margin: 0 auto 12px;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid rgba(212,175,55,0.3);
 }
-
 .loading-bar {
   height: 100%;
   width: 0%;
@@ -88,16 +198,10 @@ body {
   transition: width 0.3s ease;
   box-shadow: 0 0 10px var(--gold);
 }
-
 .loading-text {
-  font-size: 0.75rem;
-  color: rgba(212, 175, 55, 0.6);
-  letter-spacing: 0.2em;
-  height: 20px;
-}
-
-@keyframes loadFadeIn {
-  from { opacity: 0; } to { opacity: 1; }
+  font-size: 0.72rem;
+  color: rgba(212,175,55,0.55);
+  letter-spacing: 0.15em;
 }
 
 /* ===== GAME CONTAINER ===== */
@@ -105,7 +209,6 @@ body {
   position: fixed; inset: 0;
   width: 100vw; height: 100vh;
 }
-
 #chaturanga-canvas {
   position: absolute; inset: 0;
   width: 100% !important; height: 100% !important;
@@ -123,57 +226,48 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+  padding: 10px 18px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, transparent 100%);
   border-bottom: var(--border-gold);
   pointer-events: auto;
 }
-
 .header-side {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
-
 .player-avatar {
-  width: 50px; height: 50px;
+  width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
   border-radius: 50%;
   border: 2px solid var(--gold);
   background: radial-gradient(circle, rgba(212,175,55,0.2), rgba(0,0,0,0.8));
-  box-shadow: 0 0 15px rgba(212,175,55,0.4);
+  box-shadow: 0 0 12px rgba(212,175,55,0.35);
 }
-
 .player-name {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--gold);
   letter-spacing: 0.15em;
   text-shadow: var(--text-glow);
 }
-
 .player-title {
-  font-size: 0.65rem;
-  color: rgba(212,175,55,0.6);
+  font-size: 0.6rem;
+  color: rgba(212,175,55,0.55);
   letter-spacing: 0.2em;
 }
-
-.game-title-header {
-  text-align: center;
-}
-
+.game-title-header { text-align: center; }
 .game-title-header .sanskrit {
   display: block;
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   color: var(--gold);
   text-shadow: var(--text-glow);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.15em;
 }
-
 .game-title-header .subtitle {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   color: var(--saffron);
   letter-spacing: 0.5em;
   font-family: 'Cinzel Decorative', serif;
@@ -182,27 +276,25 @@ body {
 /* ===== TURN BANNER ===== */
 #turn-banner {
   position: absolute;
-  top: 90px;
+  top: 82px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
   background: var(--panel-bg);
   border: var(--border-gold);
   border-radius: 4px;
-  padding: 8px 24px;
-  min-width: 240px;
+  padding: 7px 22px;
+  min-width: 230px;
 }
-
 #turn-text {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--gold);
   letter-spacing: 0.2em;
   text-shadow: var(--text-glow);
 }
-
 #turn-subtitle {
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   color: rgba(212,175,55,0.6);
   letter-spacing: 0.15em;
   margin-top: 2px;
@@ -211,129 +303,150 @@ body {
 /* ===== CAMERA CONTROLS ===== */
 #camera-controls {
   position: absolute;
-  bottom: 20px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
+  flex-wrap: wrap;
+  justify-content: center;
 }
-
 .cam-btn {
   background: var(--panel-bg);
   border: var(--border-gold);
   color: var(--gold);
   font-family: 'Cinzel', serif;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  padding: 8px 14px;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  padding: 7px 12px;
   cursor: pointer;
   border-radius: 2px;
   transition: all 0.2s;
 }
-
 .cam-btn:hover {
-  background: rgba(212,175,55,0.15);
-  box-shadow: 0 0 10px rgba(212,175,55,0.4);
+  background: rgba(212,175,55,0.14);
+  box-shadow: 0 0 10px rgba(212,175,55,0.35);
 }
-
 .cam-btn.active {
   background: rgba(212,175,55,0.2);
   border-color: var(--gold);
-  box-shadow: 0 0 15px rgba(212,175,55,0.5);
+  box-shadow: 0 0 14px rgba(212,175,55,0.5);
+}
+.action-btn {
+  border-color: rgba(212,175,55,0.35);
+}
+.action-btn:hover {
+  border-color: var(--gold);
 }
 
 /* ===== MOVE LOG ===== */
 #move-log-panel {
   position: absolute;
-  right: 15px;
-  top: 90px;
-  width: 180px;
-  max-height: 280px;
+  right: 14px;
+  top: 82px;
+  width: 175px;
+  max-height: 270px;
   background: var(--panel-bg);
   border: var(--border-gold);
   border-radius: 4px;
   overflow: hidden;
   pointer-events: auto;
 }
-
 .panel-title {
-  font-size: 0.65rem;
-  letter-spacing: 0.2em;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
   color: var(--gold);
-  padding: 8px 12px;
-  background: rgba(212,175,55,0.1);
+  padding: 7px 10px;
+  background: rgba(212,175,55,0.08);
   border-bottom: var(--border-gold);
   text-align: center;
 }
-
 #move-log {
-  padding: 6px;
-  max-height: 240px;
+  padding: 5px;
+  max-height: 230px;
   overflow-y: auto;
-  font-size: 0.6rem;
+  font-size: 0.57rem;
   color: rgba(212,175,55,0.8);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   line-height: 1.8;
 }
-
-#move-log::-webkit-scrollbar { width: 4px; }
+#move-log::-webkit-scrollbar { width: 3px; }
 #move-log::-webkit-scrollbar-track { background: rgba(0,0,0,0.5); }
 #move-log::-webkit-scrollbar-thumb { background: var(--dark-gold); border-radius: 2px; }
-
-.log-entry { padding: 2px 4px; border-bottom: 1px solid rgba(212,175,55,0.1); }
+.log-entry { padding: 2px 3px; border-bottom: 1px solid rgba(212,175,55,0.08); }
 .log-capture { color: var(--saffron); }
-.log-check { color: #ff4444; }
+.log-check { color: #ff5555; }
 
 /* ===== CAPTURED PANEL ===== */
 #captured-panel {
   position: absolute;
-  left: 15px;
-  top: 90px;
-  width: 160px;
+  left: 14px;
+  top: 82px;
+  width: 155px;
   background: var(--panel-bg);
   border: var(--border-gold);
   border-radius: 4px;
   pointer-events: auto;
 }
-
 .captured-row {
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-bottom: 1px solid rgba(212,175,55,0.1);
-  font-size: 0.6rem;
+  font-size: 0.57rem;
   color: rgba(212,175,55,0.7);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
-
 .cap-label {
   color: var(--gold);
-  letter-spacing: 0.1em;
-  min-width: 40px;
+  letter-spacing: 0.08em;
+  min-width: 36px;
+}
+
+/* ===== TERRAIN LEGEND ===== */
+#terrain-legend {
+  position: absolute;
+  left: 14px;
+  top: 170px;
+  width: 155px;
+  background: var(--panel-bg);
+  border: var(--border-gold);
+  border-radius: 4px;
+  pointer-events: auto;
+}
+.terrain-row {
+  padding: 5px 9px;
+  font-size: 0.55rem;
+  color: rgba(212,175,55,0.65);
+  letter-spacing: 0.06em;
+  line-height: 1.6;
+}
+#terrain-info-display {
+  color: rgba(212,175,55,0.5);
+  font-style: italic;
 }
 
 /* ===== CHECK INDICATOR ===== */
 #check-indicator {
   position: absolute;
-  top: 130px;
+  top: 128px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(139,0,0,0.9);
+  background: rgba(139,0,0,0.92);
   border: 1px solid #ff0000;
-  color: #ff4444;
-  font-size: 0.75rem;
+  color: #ff5555;
+  font-size: 0.72rem;
   letter-spacing: 0.2em;
-  padding: 8px 20px;
+  padding: 7px 18px;
   border-radius: 2px;
   animation: checkPulse 0.5s ease infinite alternate;
   box-shadow: 0 0 20px rgba(255,0,0,0.5);
 }
-
 @keyframes checkPulse {
   from { box-shadow: 0 0 10px rgba(255,0,0,0.5); }
-  to { box-shadow: 0 0 30px rgba(255,0,0,0.9); }
+  to   { box-shadow: 0 0 32px rgba(255,0,0,0.9); }
 }
 
 /* ===== GAME OVER ===== */
@@ -344,114 +457,107 @@ body {
   z-index: 50;
   pointer-events: auto;
 }
-
 .game-over-content {
   text-align: center;
   animation: victoryAppear 1s ease;
 }
-
 @keyframes victoryAppear {
   from { transform: scale(0.5); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  to   { transform: scale(1); opacity: 1; }
 }
-
-.victory-symbol { font-size: 80px; margin-bottom: 20px; animation: victorySpin 2s linear infinite; }
+.victory-symbol {
+  font-size: 72px;
+  margin-bottom: 18px;
+  display: block;
+  animation: victorySpin 3s linear infinite;
+}
 @keyframes victorySpin { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
-
 .game-over-content h2 {
-  font-size: 3rem;
+  font-size: 2.8rem;
   color: var(--gold);
   text-shadow: 0 0 30px var(--saffron), var(--text-glow);
   letter-spacing: 0.4em;
   font-family: 'Cinzel Decorative', serif;
   margin-bottom: 10px;
 }
-
 .game-over-content p {
   color: var(--saffron);
-  font-size: 1rem;
-  letter-spacing: 0.3em;
-  margin-bottom: 30px;
+  font-size: 0.95rem;
+  letter-spacing: 0.25em;
+  margin-bottom: 28px;
 }
-
-#new-game-btn {
+.game-over-btns {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+.go-btn {
   background: transparent;
   border: 2px solid var(--gold);
   color: var(--gold);
   font-family: 'Cinzel', serif;
-  font-size: 1rem;
-  letter-spacing: 0.3em;
-  padding: 14px 40px;
+  font-size: 0.9rem;
+  letter-spacing: 0.25em;
+  padding: 12px 32px;
   cursor: pointer;
   transition: all 0.3s;
+  border-radius: 2px;
 }
-
-#new-game-btn:hover {
+.go-btn:hover {
   background: rgba(212,175,55,0.2);
-  box-shadow: 0 0 30px rgba(212,175,55,0.5);
+  box-shadow: 0 0 24px rgba(212,175,55,0.5);
 }
 
 /* ===== PROMOTION DIALOG ===== */
 #promotion-dialog {
   position: absolute; inset: 0;
-  background: rgba(0,0,0,0.85);
+  background: rgba(0,0,0,0.88);
   display: flex; align-items: center; justify-content: center;
   z-index: 40;
   pointer-events: auto;
 }
-
 .promotion-content {
   background: var(--panel-bg);
   border: 2px solid var(--gold);
   border-radius: 8px;
-  padding: 30px 40px;
+  padding: 28px 36px;
   text-align: center;
   box-shadow: 0 0 40px rgba(212,175,55,0.4);
 }
-
 .promotion-content h3 {
   color: var(--gold);
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   letter-spacing: 0.2em;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
-
 .promotion-content p {
   color: rgba(212,175,55,0.7);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
-
-.promotion-options {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
+.promotion-options { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .promo-btn {
   background: transparent;
   border: 1px solid var(--gold);
   color: var(--gold);
   font-family: 'Cinzel', serif;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
-  padding: 10px 16px;
+  padding: 9px 14px;
   cursor: pointer;
   transition: all 0.2s;
   border-radius: 2px;
 }
-
 .promo-btn:hover {
   background: rgba(212,175,55,0.2);
-  box-shadow: 0 0 15px rgba(212,175,55,0.4);
+  box-shadow: 0 0 14px rgba(212,175,55,0.4);
 }
 
 /* ===== BATTLE OVERLAY ===== */
 #battle-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,0.92);
+  background: rgba(0,0,0,0.95);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -459,70 +565,76 @@ body {
   justify-content: flex-start;
   cursor: pointer;
 }
-
 #battle-canvas {
   position: absolute; inset: 0;
   width: 100% !important; height: 100% !important;
 }
-
 #battle-title {
   position: relative; z-index: 10;
-  margin-top: 40px;
+  margin-top: 36px;
   font-family: 'Cinzel Decorative', serif;
-  font-size: 2rem;
+  font-size: 1.9rem;
   color: var(--gold);
   text-shadow: 0 0 30px var(--saffron), 0 0 60px var(--gold);
   letter-spacing: 0.4em;
   text-align: center;
   animation: battleTitlePulse 1.5s ease infinite alternate;
 }
-
 @keyframes battleTitlePulse {
   from { text-shadow: 0 0 20px var(--saffron); }
-  to { text-shadow: 0 0 50px var(--saffron), 0 0 80px var(--gold); }
+  to   { text-shadow: 0 0 50px var(--saffron), 0 0 80px var(--gold); }
 }
-
 #battle-subtitle {
   position: relative; z-index: 10;
-  margin-top: 10px;
-  font-size: 0.9rem;
+  margin-top: 8px;
+  font-size: 0.85rem;
   color: var(--saffron);
   letter-spacing: 0.3em;
 }
-
 #battle-result {
   position: absolute;
-  bottom: 80px;
+  bottom: 76px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
   font-family: 'Cinzel Decorative', serif;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   color: var(--gold);
   text-shadow: 0 0 30px var(--saffron);
   letter-spacing: 0.3em;
   opacity: 0;
   text-align: center;
+  white-space: nowrap;
 }
-
 #battle-skip {
   position: absolute;
-  bottom: 20px;
-  right: 20px;
+  bottom: 18px;
+  right: 18px;
   z-index: 10;
-  font-size: 0.7rem;
-  color: rgba(212,175,55,0.5);
-  letter-spacing: 0.2em;
+  font-size: 0.65rem;
+  color: rgba(212,175,55,0.45);
+  letter-spacing: 0.18em;
+}
+
+/* ===== TERRAIN TRANSITION FLASH ===== */
+.terrain-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
 /* ===== SCROLLBAR ===== */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: rgba(0,0,0,0.5); }
-::-webkit-scrollbar-thumb { background: var(--dark-gold); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--dark-gold); border-radius: 2px; }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
-  #move-log-panel, #captured-panel { display: none; }
-  .game-title-header .sanskrit { font-size: 1rem; }
-  #turn-banner { min-width: 180px; }
+  #move-log-panel, #captured-panel, #terrain-legend { display: none; }
+  .game-title-header .sanskrit { font-size: 0.95rem; }
+  #turn-banner { min-width: 170px; }
+  .start-title { font-size: 2.4rem; }
 }

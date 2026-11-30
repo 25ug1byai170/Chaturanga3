@@ -1,25 +1,26 @@
 // ===== MAIN GAME CONTROLLER =====
-// Ties together: Engine, Renderer, Animations, Battle Scenes, UI
+// TERRAIN WAR: Chess Realms
 
 class ChaturangaGame {
   constructor() {
-    this.engine    = new ChessEngine();
-    this.renderer  = null;
+    this.engine      = new ChessEngine();
+    this.renderer    = null;
     this.animManager = null;
     this.isAnimating = false;
-    this.currentCameraMode = 'white';
+    this.soundEnabled = true;
+    this.moveHistorySnapshot = []; // for undo (board snapshots)
 
     // UI elements
-    this.moveLogEl        = document.getElementById('move-log');
-    this.turnTextEl       = document.getElementById('turn-text');
-    this.turnSubtitleEl   = document.getElementById('turn-subtitle');
-    this.checkIndicatorEl = document.getElementById('check-indicator');
-    this.gameOverEl       = document.getElementById('game-over');
-    this.winnerTextEl     = document.getElementById('winner-text');
-    this.winnerSubtextEl  = document.getElementById('winner-subtext');
+    this.moveLogEl         = document.getElementById('move-log');
+    this.turnTextEl        = document.getElementById('turn-text');
+    this.turnSubtitleEl    = document.getElementById('turn-subtitle');
+    this.checkIndicatorEl  = document.getElementById('check-indicator');
+    this.gameOverEl        = document.getElementById('game-over');
+    this.winnerTextEl      = document.getElementById('winner-text');
+    this.winnerSubtextEl   = document.getElementById('winner-subtext');
     this.promotionDialogEl = document.getElementById('promotion-dialog');
-    this.capWhiteEl       = document.getElementById('cap-white-display');
-    this.capBlackEl       = document.getElementById('cap-black-display');
+    this.capWhiteEl        = document.getElementById('cap-white-display');
+    this.capBlackEl        = document.getElementById('cap-black-display');
   }
 
   async init() {
@@ -31,7 +32,6 @@ class ChaturangaGame {
     this.renderer.init();
 
     this.showLoading(45, 'Summoning warriors from the ages...');   await this.delay(200);
-
     window.battleScenes = new BattleScenes();
 
     this.showLoading(60, 'Arranging the army formations...');      await this.delay(150);
@@ -41,57 +41,49 @@ class ChaturangaGame {
     this.animManager = new AnimationManager(this.renderer);
 
     this.showLoading(90, 'The great war is about to begin...');    await this.delay(300);
-
     this.renderer.startRenderLoop();
     this.setupClickHandler();
     this.setupCameraButtons();
     this.setupPromotionDialog();
+    this.setupActionButtons();
 
     this.showLoading(100, 'Let the battle commence!');             await this.delay(600);
 
     document.getElementById('loading-screen').style.display = 'none';
-    const gameContainer = document.getElementById('game-container');
-    gameContainer.style.display = 'block';
-    gameContainer.style.opacity = '0';
-    gameContainer.style.transition = 'opacity 1s ease';
-    setTimeout(() => { gameContainer.style.opacity = '1'; }, 50);
+    const gc = document.getElementById('game-container');
+    gc.style.display   = 'block';
+    gc.style.opacity   = '0';
+    gc.style.transition = 'opacity 1s ease';
+    setTimeout(() => { gc.style.opacity = '1'; }, 50);
 
     this.renderer.setCameraView('white');
+    document.getElementById('btn-white')?.classList.add('active');
     this.updateUI();
   }
 
   showLoading(pct, text) {
-    const bar    = document.getElementById('loading-bar');
-    const textEl = document.getElementById('loading-text');
-    if (bar)    bar.style.width  = pct + '%';
-    if (textEl) textEl.textContent = text;
+    const bar = document.getElementById('loading-bar');
+    const el  = document.getElementById('loading-text');
+    if (bar) bar.style.width = pct + '%';
+    if (el)  el.textContent  = text;
   }
 
   delay(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   // ===== CLICK HANDLER =====
-  // Guard against drag-orbits firing as clicks by tracking mouse movement
   setupClickHandler() {
     const canvas = document.getElementById('chaturanga-canvas');
     let mouseDownPos = { x: 0, y: 0 };
-
-    canvas.addEventListener('mousedown', (e) => {
-      mouseDownPos = { x: e.clientX, y: e.clientY };
-    });
-
-    canvas.addEventListener('click', (e) => {
-      // If the mouse moved more than 5px during mousedown→click, it was a drag, not a click
+    canvas.addEventListener('mousedown', e => { mouseDownPos = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('click', e => {
       const dx = Math.abs(e.clientX - mouseDownPos.x);
       const dy = Math.abs(e.clientY - mouseDownPos.y);
       if (dx > 5 || dy > 5) return;
-
       if (this.isAnimating) return;
       if (this.engine.gameState === 'checkmate' || this.engine.gameState === 'stalemate') return;
       if (this.engine.promotionPending) return;
-
       const sq = this.renderer.getClickedSquare(e.clientX, e.clientY);
       if (!sq) {
-        // Clicked empty space — deselect
         this.renderer.clearHighlights();
         this.engine.selectedSquare = null;
         this.engine.validMoves = [];
@@ -104,22 +96,19 @@ class ChaturangaGame {
   handleSquareClick(row, col) {
     const engine   = this.engine;
     const renderer = this.renderer;
-
-    const result = engine.selectSquare(row, col);
+    const result   = engine.selectSquare(row, col);
 
     if (result.type === 'selected') {
       renderer.clearHighlights();
       renderer.highlightSquare(row, col, 'selected');
-
       result.validMoves.forEach(([mr, mc]) => {
-        const target = engine.board[mr][mc];
-        renderer.highlightSquare(mr, mc, target ? 'capture' : 'valid');
+        const tgt = engine.board[mr][mc];
+        renderer.highlightSquare(mr, mc, tgt ? 'capture' : 'valid');
       });
-
-      const pieceInfo = engine.board[row][col];
-      if (pieceInfo) {
-        const pname = PIECE_NAMES[pieceInfo.type];
-        this.turnSubtitleEl.textContent = `${pname.en} (${pname.sa}) selected`;
+      const p = engine.board[row][col];
+      if (p) {
+        const pn = PIECE_NAMES[p.type];
+        this.turnSubtitleEl.textContent = (pn.sa||pn.en) + ' — ' + pn.desc;
       }
 
     } else if (result.type === 'moved') {
@@ -128,10 +117,7 @@ class ChaturangaGame {
       renderer.highlightLastMove(info.from, info.to);
       this.isAnimating = true;
 
-      const done = () => {
-        this.isAnimating = false;
-        this.afterMove(info);
-      };
+      const done = () => { this.isAnimating = false; this.afterMove(info); };
 
       if (info.captured) {
         this.animManager.queueCapture(info, done);
@@ -147,7 +133,7 @@ class ChaturangaGame {
   afterMove(info) {
     if (info.promotion && this.engine.promotionPending) {
       this.showPromotionDialog();
-      return; // updateUI + checkGameState called after promotion choice
+      return;
     }
     this.updateUI();
     this.addToLog(info);
@@ -158,39 +144,36 @@ class ChaturangaGame {
   checkGameState() {
     const engine = this.engine;
     const state  = engine.gameState;
-
     this.checkIndicatorEl.style.display = 'none';
 
     if (state === 'check') {
       this.checkIndicatorEl.style.display = 'block';
-      const kingPos = engine.getKingPosition(engine.currentPlayer);
-      if (kingPos) {
-        this.renderer.highlightCheck(kingPos[0], kingPos[1]);
-        const km = this.renderer.getPieceMesh(kingPos[0], kingPos[1]);
+      const kp = engine.getKingPosition(engine.currentPlayer);
+      if (kp) {
+        this.renderer.highlightCheck(kp[0], kp[1]);
+        const km = this.renderer.getPieceMesh(kp[0], kp[1]);
         if (km) this.animManager.animateCheck(km);
       }
     }
 
     if (state === 'checkmate') {
       const isWhiteNext = engine.currentPlayer === 'white';
-      const winner = isWhiteNext ? 'KALI SENA' : 'SHUKLA SENA';
-      const loser  = isWhiteNext ? 'SHUKLA RAJA' : 'KALI RAJA';
-      this.winnerTextEl.textContent    = `${winner} WINS!`;
-      this.winnerSubtextEl.textContent = `${loser} has fallen. The battle is over.`;
-      setTimeout(() => { this.gameOverEl.style.display = 'flex'; }, 1000);
-
-      // Animate the winner's king
-      const winColor  = isWhiteNext ? 'black' : 'white';
-      const winKingPos = engine.getKingPosition(winColor);
-      if (winKingPos) {
-        const km = this.renderer.getPieceMesh(winKingPos[0], winKingPos[1]);
+      const winner = isWhiteNext ? 'DARK REALM' : 'LIGHT REALM';
+      const loser  = isWhiteNext ? 'White King' : 'Black King';
+      this.winnerTextEl.textContent    = winner + ' WINS!';
+      this.winnerSubtextEl.textContent = loser + ' has fallen. The realm is conquered.';
+      setTimeout(() => { this.gameOverEl.style.display = 'flex'; }, 1200);
+      const winColor = isWhiteNext ? 'black' : 'white';
+      const wkp = engine.getKingPosition(winColor);
+      if (wkp) {
+        const km = this.renderer.getPieceMesh(wkp[0], wkp[1]);
         if (km) this.animManager.animateVictory(km);
       }
     }
 
     if (state === 'stalemate') {
       this.winnerTextEl.textContent    = 'STALEMATE!';
-      this.winnerSubtextEl.textContent = 'An honorable draw. Both armies rest.';
+      this.winnerSubtextEl.textContent = 'An honorable draw. Both realms stand.';
       setTimeout(() => { this.gameOverEl.style.display = 'flex'; }, 1000);
     }
   }
@@ -198,43 +181,39 @@ class ChaturangaGame {
   // ===== UI =====
   updateUI() {
     const engine = this.engine;
-    const names  = { white: 'SHUKLA SENA', black: 'KALI SENA' };
-    this.turnTextEl.textContent     = `${names[engine.currentPlayer]}'s Turn`;
+    const names  = { white: 'WHITE', black: 'BLACK' };
+    this.turnTextEl.textContent     = names[engine.currentPlayer] + '\'s Turn';
     this.turnSubtitleEl.textContent = 'Choose your warrior';
-
     const syms = {
-      white: { pawn:'♙', knight:'♘', bishop:'♗', rook:'♖', queen:'♕', king:'♔' },
-      black: { pawn:'♟', knight:'♞', bishop:'♝', rook:'♜', queen:'♛', king:'♚' }
+      white: { pawn:'♙',knight:'♘',bishop:'♗',rook:'♖',queen:'♕',king:'♔' },
+      black: { pawn:'♟',knight:'♞',bishop:'♝',rook:'♜',queen:'♛',king:'♚' }
     };
-    this.capWhiteEl.textContent = engine.capturedPieces.white.map(t => syms.black[t]||'').join(' ') || '—';
-    this.capBlackEl.textContent = engine.capturedPieces.black.map(t => syms.white[t]||'').join(' ') || '—';
+    this.capWhiteEl.textContent = engine.capturedPieces.white.map(t=>syms.black[t]||'').join(' ')||'—';
+    this.capBlackEl.textContent = engine.capturedPieces.black.map(t=>syms.white[t]||'').join(' ')||'—';
   }
 
   addToLog(info) {
     if (!info || !info.piece) return;
-    const pname = PIECE_NAMES[info.piece.type];
-    if (!pname) return;
-
-    const side  = info.piece.color === 'white' ? 'Shukla' : 'Kali';
+    const pn   = PIECE_NAMES[info.piece.type];
+    if (!pn) return;
+    const side  = info.piece.color === 'white' ? 'White' : 'Black';
     const files = ['a','b','c','d','e','f','g','h'];
-    const from  = files[info.from[1]] + (8 - info.from[0]);
-    const to    = files[info.to[1]]   + (8 - info.to[0]);
-
-    let text = `${side} ${pname.en} ${from}→${to}`;
+    const from  = files[info.from[1]] + (8-info.from[0]);
+    const to    = files[info.to[1]]   + (8-info.to[0]);
+    let text = side + ' ' + pn.en + ' ' + from + '→' + to;
     let cls  = 'log-entry';
-
     if (info.captured) {
-      text += ` ✖${PIECE_NAMES[info.captured.type].en}`;
+      const terrain = window.TERRAIN_DEFS[info.piece.type];
+      text += ' ✖' + PIECE_NAMES[info.captured.type].en;
+      if (terrain) text += ' ' + terrain.icon;
       cls  += ' log-capture';
     }
-    if (info.type === 'castle-kingside')  text += ' (0-0)';
-    if (info.type === 'castle-queenside') text += ' (0-0-0)';
-    if (info.promotion)                   text += ' ↑';
-
+    if (info.type==='castle-kingside')  text += ' (0-0)';
+    if (info.type==='castle-queenside') text += ' (0-0-0)';
+    if (info.promotion)                 text += ' ⬆';
     const gs = this.engine.gameState;
-    if (gs === 'check')     { text += ' ⚠';  cls += ' log-check'; }
-    if (gs === 'checkmate') { text += ' ✖✖'; cls += ' log-check'; }
-
+    if (gs==='check')     { text += ' ⚠';  cls += ' log-check'; }
+    if (gs==='checkmate') { text += ' ✖✖'; cls += ' log-check'; }
     const entry = document.createElement('div');
     entry.className   = cls;
     entry.textContent = text;
@@ -242,29 +221,23 @@ class ChaturangaGame {
     this.moveLogEl.scrollTop = this.moveLogEl.scrollHeight;
   }
 
-  showPromotionDialog() {
-    this.promotionDialogEl.style.display = 'flex';
-  }
+  // ===== PROMOTION =====
+  showPromotionDialog() { this.promotionDialogEl.style.display = 'flex'; }
 
   setupPromotionDialog() {
     document.querySelectorAll('.promo-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const newType  = btn.dataset.piece;
         this.promotionDialogEl.style.display = 'none';
-
-        // Capture lastMove BEFORE promotePawn clears promotionPending
-        const lastMove = this.engine.moveHistory[this.engine.moveHistory.length - 1];
+        const lastMove = this.engine.moveHistory[this.engine.moveHistory.length-1];
         this.engine.promotePawn(newType);
-
-        // Replace pawn mesh with promoted piece mesh
         if (lastMove) {
-          const [row, col] = lastMove.to;
+          const [row,col] = lastMove.to;
           const color = lastMove.piece.color;
-          this.renderer.removePieceMesh(row, col);
-          this.renderer.addPieceMesh(newType, color, row, col);
-          this.animManager.spawnDustParticles(this.renderer.boardToWorld(row, col));
+          this.renderer.removePieceMesh(row,col);
+          this.renderer.addPieceMesh(newType,color,row,col);
+          this.animManager.spawnDustParticles(this.renderer.boardToWorld(row,col));
         }
-
         this.updateUI();
         if (lastMove) this.addToLog(lastMove);
         this.checkGameState();
@@ -272,39 +245,112 @@ class ChaturangaGame {
     });
   }
 
+  // ===== CAMERA BUTTONS =====
   setupCameraButtons() {
-    const map = { 'btn-top':'top', 'btn-white':'white', 'btn-black':'black', 'btn-cinematic':'cinematic' };
-    Object.entries(map).forEach(([id, view]) => {
+    const map = {'btn-top':'top','btn-white':'white','btn-black':'black','btn-cinematic':'cinematic'};
+    Object.entries(map).forEach(([id,view]) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.cam-btn').forEach(b=>b.classList.remove('active'));
         btn.classList.add('active');
         this.renderer.setCameraView(view);
-        this.currentCameraMode = view;
       });
     });
     document.getElementById('btn-white')?.classList.add('active');
   }
 
+  // ===== ACTION BUTTONS: Undo, Restart, Sound =====
+  setupActionButtons() {
+    document.getElementById('btn-undo')?.addEventListener('click', () => this.undoMove());
+    document.getElementById('btn-restart')?.addEventListener('click', () => this.resetGame());
+    document.getElementById('btn-sound')?.addEventListener('click', () => this.toggleSound());
+  }
+
+  undoMove() {
+    if (this.isAnimating) return;
+    const history = this.engine.moveHistory;
+    if (history.length === 0) return;
+
+    // Undo last move from engine history
+    const lastMove = history[history.length - 1];
+
+    // Rebuild the board from scratch by replaying all moves except the last
+    const prevMoves = history.slice(0, -1);
+    this.engine.reset();
+    this.renderer.clearAllTerrain();
+
+    // Re-execute moves silently (no animation)
+    prevMoves.forEach(m => {
+      this.engine.executeMove(m.from[0],m.from[1],m.to[0],m.to[1]);
+      if (m.promotion) {
+        // Guess queen if we don't have promotion type stored; check piece on board
+        const boardPiece = this.engine.board[m.to[0]][m.to[1]];
+        if (this.engine.promotionPending) {
+          // determine what it was promoted to — stored as the piece type at destination
+          // After undo rewind, engine may have promotionPending; just promote to queen as fallback
+          this.engine.promotePawn(boardPiece ? boardPiece.type : 'queen');
+        }
+      }
+    });
+
+    this.renderer.placePieces(this.engine.board);
+    this.renderer.clearHighlights();
+
+    // Remove last move log entry
+    const entries = this.moveLogEl.querySelectorAll('.log-entry');
+    if (entries.length > 0) entries[entries.length-1].remove();
+
+    this.checkIndicatorEl.style.display = 'none';
+    this.updateUI();
+    this.checkGameState();
+  }
+
+  toggleSound() {
+    this.soundEnabled = !this.soundEnabled;
+    const btn = document.getElementById('btn-sound');
+    if (btn) btn.textContent = (this.soundEnabled ? '🔊' : '🔇') + ' Sound';
+  }
+
+  // ===== RESET =====
   resetGame() {
+    if (this.isAnimating) return;
     this.engine.reset();
     this.renderer.placePieces(this.engine.board);
     this.renderer.clearHighlights();
+    this.renderer.clearAllTerrain();
     this.moveLogEl.innerHTML       = '';
     this.gameOverEl.style.display  = 'none';
     this.checkIndicatorEl.style.display = 'none';
     this.isAnimating               = false;
     this.updateUI();
     this.renderer.setCameraView('white');
-    document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.cam-btn').forEach(b=>b.classList.remove('active'));
     document.getElementById('btn-white')?.classList.add('active');
+    const legendEl = document.getElementById('terrain-info-display');
+    if (legendEl) {
+      legendEl.textContent = 'Capture to reveal terrain';
+      legendEl.style.color = 'rgba(212,175,55,0.5)';
+    }
+  }
+
+  goToMenu() {
+    this.resetGame();
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('start-screen').style.display   = 'flex';
   }
 }
 
 // ===== BOOT =====
-window.addEventListener('DOMContentLoaded', async () => {
-  const game = new ChaturangaGame();
-  window.chaturanga = game;
-  await game.init();
+window.addEventListener('DOMContentLoaded', () => {
+  // Start screen → loading → game
+  const playBtn = document.getElementById('play-btn');
+  playBtn?.addEventListener('click', async () => {
+    document.getElementById('start-screen').style.display   = 'none';
+    document.getElementById('loading-screen').style.display = 'flex';
+
+    const game = new ChaturangaGame();
+    window.chaturanga = game;
+    await game.init();
+  });
 });
