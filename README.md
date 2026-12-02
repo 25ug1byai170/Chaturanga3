@@ -74,13 +74,75 @@ js/
   AudioManager.js     AudioManager: synthesised effects, ambience, volume and mute
   UIManager.js        UIManager: HUD, history, notifications, promotion labels, game-over screen
   GameManager.js      GameManager: turn flow, input locking, orchestration, special events
+  terrain/            dynamic two-layer terrain (see "Dynamic terrain" below)
 tests/
   engine.test.js      rules suite (perft + every special rule)          node tests/engine.test.js
+  terrain.test.js     terrain layers, transitions, capture, undo, promotion, castling, sync   node tests/terrain.test.js
+  terrain-browser.js  terrain in the real game (shader, move/capture/undo/promotion)          node tests/terrain-browser.js
   gameplay.js         in-browser audit of the real game with animation  node tests/gameplay.js
   smoke.js            page load / error check + screenshots             node tests/smoke.js
   audit-old.js        documents the bugs of the previous hand-written engine
 legacy/               the previous engine, kept for reference only
 ```
+
+## Dynamic terrain
+
+Every square has two layers:
+
+* **Base terrain:** one of 14 terrains, fixed for the whole game. They are laid out as a map of the subcontinent:
+  * Himalayan snowfield and glacier ice in the north;
+  * Thar Desert and Rann of Kutch in the west;
+  * Terai grassland and the Gangetic plains in the middle;
+  * the Ganga flowing to the Sundarbans mangrove delta;
+  * Aravalli and Deccan rock, Vindhya bamboo, Western Ghats rainforest, laterite highlands and the Malabar coast in the south.
+* **Active terrain:** the adaptation caused by the piece standing on the square. It is blended over the base and never writes into it.
+
+Each piece type reshapes the ground in its own way:
+
+| Piece | On the ground |
+|---|---|
+| Padati | sandal prints |
+| Ashwarohi | hoof crescents and a galloping path |
+| Gaja | great round pads and a depression; the forest thickens around it |
+| Ratha | twin treaded wheel ruts |
+| Maharaja / Maharani | measured steps and a ceremonial rangoli in the army's colours, with marigold petals and golden motes |
+
+The terrain changes how that shows:
+* **Water:** ripples replace prints.
+* **Mud:** prints fill with water and turn glossy.
+* **Snow:** it compresses and piles up around the piece.
+* **Ice:** it scratches.
+* **Rock:** it only takes pale scuffs.
+
+Footfalls throw terrain-specific particles: sand, spray, mud, snow, ice glints, rock chips, leaves or salt. Grass flattens and springs back.
+
+When a piece moves:
+* The departure square keeps fading tracks while it returns to its base terrain.
+* Squares crossed on the way get temporary tracks. Leaping knights leave none.
+* The destination transforms as the piece arrives.
+
+When a piece is captured:
+* The defeated unit's adaptation is removed as it dissolves.
+* The square keeps a temporary battle scar: churned earth, scorch, embers and broken weapons. The scar fades over the next moves.
+* The victor's adaptation then takes over the square.
+
+Hover any square to read both layers in the Terrain panel:
+* the base terrain and its region;
+* how the occupying piece interacts with it;
+* footing for that piece.
+
+### Terrain modules (`js/terrain/`)
+
+* **TerrainRegistry:** the 14 terrain types and the board geography.
+* **PieceTerrainCompatibility:** a deterministic profile for each piece-and-terrain pair, covering imprint, dust, splash, mud, snow, slip, footing, vegetation response, particle effect and description.
+* **TerrainTransformation:** per-square state machine. A change of occupant always fades the old adaptation out before the new one fades in. Watches tie each transition to the moving 3D rigs.
+* **BattlefieldDamageManager:** capture scars, decay per move, and a snapshot per move for undo.
+* **TerrainEffects:** terrain particles (two draw calls), plus ambient weather: snowfall, river and marsh mist, desert heat motes, forest fireflies and salt glints.
+* **TerrainManager:** rendering and orchestration.
+  * One surface mesh with a procedural shader, driven by three 8×8 data textures. A move rewrites only a few texels.
+  * Instanced grass, trees, bamboo, palms, rocks, snow mounds and debris, with wind sway in the vertex shader. Only changed squares are recomputed.
+
+The terrain is purely visual. chess.js alone decides legality. After every move, undo, restart and promotion, `TerrainManager.sync()` re-derives every square's active layer from `ChessEngine.getBoard()`, and the tests check this with `TerrainManager.verify()`.
 
 ## How rules and animation are kept apart
 

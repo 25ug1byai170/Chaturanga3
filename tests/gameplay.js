@@ -32,6 +32,7 @@ let active = !process.env.FROM;
         const ok = { move: m, legal: !!refMove, applied: !!info, ms: Math.round(performance.now() - t0) };
         ok.engineMatchesRef = refMove ? g.engine.fen === ref.fen() : g.engine.fen === before;
         ok.visualMatches = g.pieces.verify(g.engine.getBoard());
+        ok.terrainSynced = g.terrain.verify(g.engine.getBoard());
         ok.state = g.state; ok.status = g.engine.status(); ok.san = info && info.san;
         ok.cam = g.cam.mode;
         return ok;
@@ -43,7 +44,7 @@ let active = !process.env.FROM;
   const sec = t => { if (process.env.FROM && t.includes(process.env.FROM)) active = true; say(t); };
   const check = (name, r, extra) => {
     total++;
-    const good = r.legal === r.applied && r.engineMatchesRef && r.visualMatches && (extra === undefined || extra);
+    const good = r.legal === r.applied && r.engineMatchesRef && r.visualMatches && r.terrainSynced && (extra === undefined || extra);
     if (!good) fails++;
     say(`${good ? 'ok  ' : 'FAIL'} ${name.padEnd(44)} ${r.move} ${r.san || ''} [${r.status}] ${r.ms}ms${good ? '' : ' ' + JSON.stringify(r)}`);
   };
@@ -183,7 +184,7 @@ let active = !process.env.FROM;
           say('FAIL random move TIMED OUT ' + JSON.stringify({ r, st })); bad++; break;
         }
         n++; if (r.san && r.san.includes('x')) caps++;
-        if (!(r.applied && r.engineMatchesRef && r.visualMatches) || mismatchWarns() !== w0) { bad++; say('FAIL random move ' + JSON.stringify(r)); }
+        if (!(r.applied && r.engineMatchesRef && r.visualMatches && r.terrainSynced) || mismatchWarns() !== w0) { bad++; say('FAIL random move ' + JSON.stringify(r)); }
         if (r.state === 'over') break;
       }
       total++; if (bad) fails++; say(`${bad ? 'FAIL' : 'ok  '} random game ${gi + 1}: ${n} moves, ${caps} captures, ${bad} problems`);

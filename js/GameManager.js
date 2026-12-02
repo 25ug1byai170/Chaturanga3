@@ -23,11 +23,13 @@
       this.board = new root.BoardManager(this.scene); this.board.mergeStatic();
       this.pieces = new root.PieceManager(this.scene, this.board);
       this.fx = new root.Effects(this.scene);
-      const ctx = { S: this.S, audio: this.audio, fx: this.fx, cam: this.cam, scene: this.scene };
+      this.terrain = new root.TerrainManager(this.scene);    // dynamic two-layer terrain (visual only)
+      const ctx = { S: this.S, audio: this.audio, fx: this.fx, cam: this.cam, scene: this.scene, terrain: this.terrain };
       this.move = ctx.move = new root.MovementAnimator(ctx);
       this.combat = new root.CombatManager(ctx);
       this.ui = new root.UIManager(this);
       this.pieces.rebuild(this.engine.getBoard());
+      this.terrain.reset(this.engine.getBoard());
       this.bindInput();
       window.addEventListener('resize', () => this.resize());
       this.resize();
@@ -63,6 +65,7 @@
         this.env.update(dt, this.time);
         this.env.fx.update(dt, this.camera, this.renderer.domElement.height);
         this.fx.update(sdt, this.camera, this.renderer.domElement.height);
+        this.terrain.update(sdt, this.time, this.camera, this.renderer.domElement.height);
         this.cam.update(dt, this.time);
         if (this.cam.mode !== this._lastMode) { this._lastMode = this.cam.mode; this.ui.setCamMode(this.cam.mode); }
         if (this.ui.labels.length) this.ui.positionLabels((p, dy) => this.project(p, dy));
@@ -87,6 +90,7 @@
       if (this.state === 'animating') return;
       this.hidePromotion(); document.getElementById('over').classList.add('hidden');
       this.S.reset(); this.fx.clear(); this.engine.reset(fen); this.pieces.rebuild(this.engine.getBoard());
+      this.terrain.reset(this.engine.getBoard());
       this.selected = null; this.legal = []; this.lastMove = null; this.state = 'idle'; this.cam.lock = false;
       this.ui.renderHistory([]); this.ui.renderFallen(this.engine.captured); this.ui.setTurn(this.engine.turn, this.engine.status()); this.ui.setBusy(false);
       this.board.setIndicators({});
@@ -142,6 +146,7 @@
       const sq = this.squareAt(x, y);
       const same = (!sq && !this.hover) || (sq && this.hover && sq[0] === this.hover[0] && sq[1] === this.hover[1]);
       if (same) return; this.hover = sq; this.refreshIndicators();
+      if (sq) this.ui.setTerrainInfo(this.terrain.describe(sq[0], sq[1]));
       const rig = sq && this.pieces.rigAt(sq[0], sq[1]);
       this.canvas.style.cursor = sq && (rig && rig.side === this.engine.turn || this.legal.some(m => m.to[0] === sq[0] && m.to[1] === sq[1])) ? 'pointer' : 'default';
     }
@@ -188,6 +193,7 @@
       this.selected = null; this.legal = []; this.hover = null; this.lastMove = info;
       this.state = 'animating'; this.ui.setBusy(true); this.board.setIndicators({ last: [info.from, info.to] });
       this.hidePromotion();
+      this.terrain.beginMove(info);                               // snapshot battlefield damage for undo
       const id = ++this.runId;
       let timedOut = false;
       const watchdog = new Promise(res => setTimeout(() => { timedOut = true; res(); }, 45000));
@@ -206,8 +212,10 @@
       const rig = P.detach(from[0], from[1]);
       if (!rig) throw new Error('no rig on origin square');
       const a = rig.root.position.clone(), b = B.squareCenter(to[0], to[1]); b.y = 0;
+      this.terrain.watchMove(rig, from, to);       // departure reverts / arrival transforms as the rig travels
       if (castle) {
         const rook = P.detach(castle.rookFrom[0], castle.rookFrom[1]);
+        this.terrain.watchMove(rook, castle.rookFrom, castle.rookTo);
         const ra = rook.root.position.clone(), rb = B.squareCenter(castle.rookTo[0], castle.rookTo[1]); rb.y = 0;
         cam.trackPair(rig, rook, a.clone().add(rb).multiplyScalar(0.5));
         const G = root.MovementAnimator.GAIT;
@@ -222,6 +230,7 @@
       } else if (captured) {
         const def = P.detach(captured.square[0], captured.square[1]);
         if (!def) throw new Error('no defender rig');
+        this.terrain.watchDefeat(def, captured.square, rig.type);   // defender's adaptation reverts when it is removed
         await this.combat.run(rig, def, b);
         P.remove(def);
       } else {
@@ -243,6 +252,7 @@
       await S.tween(0.35, k => rig.root.scale.setScalar(1 - k * 0.999), { ease: Ease.in });
       P.remove(rig);
       const nr = P.place(type, rig.side, to[0], to[1]); nr.root.scale.setScalar(0.001);
+      this.terrain.setOccupant(to, type, rig.side);
       this.fx.sparks(p.x, 0.6, p.z, 40, true); this.audio.play('flourish');
       await S.tween(0.7, k => nr.root.scale.setScalar(Math.max(0.001, k)), { ease: Ease.outBack });
       nr.root.scale.setScalar(1);
@@ -256,6 +266,7 @@
       const b = this.engine.getBoard();
       if (!this.pieces.verify(b)) { console.warn('visual board mismatch, rebuilding from engine'); this.pieces.rebuild(b); }
       this.pieces.settle();
+      this.terrain.endMove(b);                     // re-derive every square's active layer from the engine position
       this.ui.setBusy(false);
       const st = this.engine.status();
       this.ui.renderHistory(this.engine.history); this.ui.renderFallen(this.engine.captured); this.ui.setTurn(this.engine.turn, st);
@@ -312,6 +323,7 @@
       this.S.reset(); this.fx.clear(); this.cam.lock = false;
       this.engine.undo();
       this.pieces.rebuild(this.engine.getBoard());
+      this.terrain.undo(this.engine.getBoard());   // restore previous battlefield damage, fade terrain back
       const h = this.engine.history; this.lastMove = h.length ? h[h.length - 1] : null;
       this.selected = null; this.legal = []; this.state = 'idle'; this.ui.setBusy(false);
       this.ui.renderHistory(h); this.ui.renderFallen(this.engine.captured); this.ui.setTurn(this.engine.turn, this.engine.status());

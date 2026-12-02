@@ -37,6 +37,20 @@
     showMenu() { $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('over').classList.add('hidden'); $('how').classList.add('hidden'); }
     showHUD() { $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); }
 
+    // d = TerrainManager.describe(): base layer + active layer of one square (text built with textContent)
+    setTerrainInfo(d) {
+      const box = $('terrain-info'); if (!box || !d) return;
+      box.textContent = '';
+      const line = (cls, text) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; box.appendChild(e); };
+      line('t-head', d.square.toUpperCase() + '  ' + d.terrain);
+      line('t-sub', d.region + '. ' + d.desc + '.');
+      if (d.active) {
+        line('t-act', (d.active.side === 'white' ? 'Suryavanshi ' : 'Chandravanshi ') + d.active.piece + ': ' + d.active.note + '.');
+        line('t-sub', 'Footing ' + Math.round(d.active.footing * 100) + '%');
+      }
+      if (d.damage > 0.05) line('t-dmg', 'Scarred by recent battle');
+    }
+
     setTurn(color, status) {
       const a = ARMY[color], el = $('turn');
       $('turn-army').className = 'army-dot ' + a.cls;

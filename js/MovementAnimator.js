@@ -60,7 +60,10 @@
           stepAcc -= g.step; side = -side || 1;
           if (!opts.quiet) {
             audio.play(g.sfx, { gain: rig.type === 'king' ? 0.9 : 1 });
-            fx.dustPuff(rig.root.position.x - dir.x * 0.15, rig.root.position.z - dir.z * 0.15, Math.round(3 * g.dust) + 1, g.dust, null);
+            const fx0 = rig.root.position.x - dir.x * 0.15, fz0 = rig.root.position.z - dir.z * 0.15;
+            // terrain-aware footfall (sand, splash, mud, snow, ice, rock chips...), generic dust as fallback
+            if (this.c.terrain) this.c.terrain.footfall(rig, fx0, fz0, g.dust);
+            else fx.dustPuff(fx0, fz0, Math.round(3 * g.dust) + 1, g.dust, null);
             if (rig.type === 'bishop') cam.kick(0.07);
           }
         }

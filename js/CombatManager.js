@@ -184,6 +184,7 @@
         const big = style.power >= 3;
         audio.play('impact', { gain: 0.6 + style.power * 0.1 }); if (def.type === 'pawn' || def.type === 'queen') audio.play('shield', { gain: 0.6 });
         fx.sparks(cx, 0.55, cz, big ? 34 : 22, big); fx.dustPuff(cx, cz, 10, 1.2, dir); fx.ring(cx, cz, 0xfff0b0);
+        if (this.c.terrain) this.c.terrain.impact(cx, cz, style.power);   // splash / mud / snow / rock chips by terrain
         cam.kick(0.25 + style.power * 0.07); S.slowmo(0.12, 0.12 + style.power * 0.02);
         if (att.type === 'king') audio.play('drum', { gain: 1 });
       }

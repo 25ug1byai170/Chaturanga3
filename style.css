@@ -73,6 +73,11 @@ button.primary:hover:not(:disabled) { color: #000; box-shadow: 0 0 18px rgba(246
 #history .last { background: rgba(232,184,75,0.18) !important; }
 .fallen { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--sand); margin: 4px 0; line-height: 1.35; }
 .dot { flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; border: 1px solid var(--gold); }
+.terrain-info { font-size: 13px; line-height: 1.4; color: var(--sand); min-height: 60px; }
+.terrain-info .t-head { color: var(--gold2); letter-spacing: 1px; }
+.terrain-info .t-sub { color: var(--sand2); font-size: 12px; }
+.terrain-info .t-act { color: #f3e6c8; margin-top: 3px; }
+.terrain-info .t-dmg { color: #ff9a7a; font-size: 12px; }
 .dot.w { background: #f3e6c8; } .dot.b { background: #1d1d24; border-color: #c0392b; }
 #side-right { position: absolute; right: 14px; top: 14px; width: 216px; }
 .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
