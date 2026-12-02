@@ -3,164 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TERRAIN WAR: Chess Realms</title>
+  <title>Chaturanga: The Ancient Bharat</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <canvas id="stage"></canvas>
 
-  <!-- ===== START SCREEN ===== -->
-  <div id="start-screen">
-    <div class="start-content">
-      <div class="start-emblem">⚔</div>
-      <h1 class="start-title">TERRAIN WAR</h1>
-      <h2 class="start-subtitle">CHESS REALMS</h2>
-      <p class="start-tagline">Every capture becomes a battlefield</p>
-      <div class="start-divider"></div>
-      <div class="start-features">
-        <div class="feature-item">🌋 Dynamic terrain on captures</div>
-        <div class="feature-item">⚔ Cinematic anime battle scenes</div>
-        <div class="feature-item">♟ Full standard chess rules</div>
+  <!-- ===== MAIN MENU ===== -->
+  <div id="menu" class="screen">
+    <div class="menu-card">
+      <div class="menu-crest" aria-hidden="true">
+        <svg viewBox="0 0 100 100" width="84" height="84"><g fill="none" stroke="#e8b84b" stroke-width="2">
+          <circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="12" fill="#e8b84b"/>
+          <g id="petals"><path d="M50 38 C58 26 58 14 50 6 C42 14 42 26 50 38Z"/></g>
+          <use href="#petals" transform="rotate(45 50 50)"/><use href="#petals" transform="rotate(90 50 50)"/><use href="#petals" transform="rotate(135 50 50)"/>
+          <use href="#petals" transform="rotate(180 50 50)"/><use href="#petals" transform="rotate(225 50 50)"/><use href="#petals" transform="rotate(270 50 50)"/><use href="#petals" transform="rotate(315 50 50)"/>
+        </g></svg>
       </div>
-      <button id="play-btn" class="start-btn">▶ BEGIN BATTLE</button>
-      <div class="start-controls-hint">Drag to rotate • Scroll to zoom • Click pieces to move</div>
+      <div class="sanskrit">चतुरङ्ग</div>
+      <h1>CHATURANGA</h1>
+      <h2>The Ancient Bharat</h2>
+      <p class="tag">Two armies. Four limbs of war. One royal battlefield.</p>
+      <div class="menu-buttons">
+        <button id="btn-start" class="primary">Start Game<small>Two players, one board</small></button>
+        <button id="btn-how">How to Play</button>
+      </div>
+      <div class="menu-audio">
+        <button id="menu-mute" class="icon-btn" title="Sound on / off">Sound: On</button>
+      </div>
+      <div class="menu-foot">Standard rules of international chess. Maharaja, Maharani, Ratha, Gaja, Ashwarohi and Padati.</div>
     </div>
   </div>
 
-  <!-- ===== LOADING SCREEN ===== -->
-  <div id="loading-screen" style="display:none;">
-    <div class="loading-content">
-      <div class="om-symbol">⚔</div>
-      <h1>TERRAIN WAR</h1>
-      <h2>CHESS REALMS</h2>
-      <p>Preparing the battlefield...</p>
-      <div class="loading-bar-container">
-        <div class="loading-bar" id="loading-bar"></div>
+  <div id="how" class="screen hidden">
+    <div class="menu-card wide">
+      <h2>How to Play</h2>
+      <div class="how-grid">
+        <div><b>Move.</b> Click one of your pieces, then a glowing square. Marigold lotuses mark moves, crimson rings mark captures.</div>
+        <div><b>Capture.</b> The attacker and defender fight a short cinematic duel. Input is locked until the board settles.</div>
+        <div><b>Special moves.</b> Castling, en passant and promotion follow the standard rules. When a Padati reaches the far rank, choose its new rank from the four floating warriors.</div>
+        <div><b>Camera.</b> Drag to orbit, scroll to zoom. Use the presets on the right, or switch the cinematic camera off.</div>
+        <div><b>Keys.</b> Space or click skips an animation. U undoes a move. Esc cancels a selection. M mutes sound.</div>
       </div>
-      <div class="loading-text" id="loading-text">Awakening ancient forces...</div>
+      <div class="legend">
+        <span><i>Padati</i> pawn</span><span><i>Ashwarohi</i> knight</span><span><i>Gaja</i> bishop</span>
+        <span><i>Ratha</i> rook</span><span><i>Maharani</i> queen</span><span><i>Maharaja</i> king</span>
+      </div>
+      <div class="menu-buttons"><button id="btn-how-back" class="primary">Back</button></div>
     </div>
   </div>
 
-  <!-- ===== MAIN GAME CONTAINER ===== -->
-  <div id="game-container" style="display:none;">
-    <canvas id="chaturanga-canvas"></canvas>
-
-    <div id="ui-overlay">
-      <!-- Header -->
-      <div id="header">
-        <div class="header-side" id="player-black-info">
-          <div class="player-avatar black-avatar">♛</div>
-          <div class="player-details">
-            <div class="player-name">DARK REALM</div>
-            <div class="player-title">Black Forces</div>
-          </div>
-        </div>
-        <div class="game-title-header">
-          <span class="sanskrit">⚔ TERRAIN WAR ⚔</span>
-          <span class="subtitle">CHESS REALMS</span>
-        </div>
-        <div class="header-side" id="player-white-info">
-          <div class="player-details">
-            <div class="player-name">LIGHT REALM</div>
-            <div class="player-title">White Forces</div>
-          </div>
-          <div class="player-avatar white-avatar">♔</div>
-        </div>
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div id="turn" class="panel turn">
+      <div id="turn-army" class="army-dot"></div>
+      <div>
+        <div id="turn-title">Suryavanshi to move</div>
+        <div id="turn-sub">White army</div>
       </div>
+    </div>
+    <div id="cam-mode" class="panel" title="Active camera mode">Camera: Strategic</div>
 
-      <!-- Turn Indicator -->
-      <div id="turn-banner">
-        <div id="turn-text">WHITE's Turn</div>
-        <div id="turn-subtitle">Choose your warrior</div>
+    <div id="side-left" class="panel">
+      <div class="panel-title">Battle Record</div>
+      <div id="history"></div>
+      <div class="panel-title small">Fallen Warriors</div>
+      <div class="fallen"><span class="dot w"></span><span id="fallen-black">none</span></div>
+      <div class="fallen"><span class="dot b"></span><span id="fallen-white">none</span></div>
+    </div>
+
+    <div id="side-right" class="panel">
+      <div class="panel-title">Camera</div>
+      <div class="row">
+        <button data-cam="white">White view</button><button data-cam="black">Black view</button>
+        <button data-cam="side">Side</button><button data-cam="top">Overhead</button>
       </div>
-
-      <!-- Camera Controls -->
-      <div id="camera-controls">
-        <button class="cam-btn" id="btn-top">⬆ Top</button>
-        <button class="cam-btn" id="btn-white">⚪ White</button>
-        <button class="cam-btn" id="btn-black">⚫ Black</button>
-        <button class="cam-btn" id="btn-cinematic">🎬 Auto</button>
-        <button class="cam-btn action-btn" id="btn-undo" title="Undo last move">↩ Undo</button>
-        <button class="cam-btn action-btn" id="btn-restart" title="New game">↺ Restart</button>
-        <button class="cam-btn action-btn" id="btn-sound" title="Toggle sound">🔊 Sound</button>
+      <label class="check"><input type="checkbox" id="opt-cine" checked /> Cinematic camera</label>
+      <label class="check"><input type="checkbox" id="opt-follow" /> Turn to face the player</label>
+      <div class="panel-title">Sound</div>
+      <div class="row"><button id="btn-mute">Mute</button></div>
+      <label class="slider">Master<input type="range" id="vol-master" min="0" max="100" /></label>
+      <label class="slider">Effects<input type="range" id="vol-sfx" min="0" max="100" /></label>
+      <label class="slider">Ambience<input type="range" id="vol-amb" min="0" max="100" /></label>
+      <div class="panel-title">Game</div>
+      <div class="row">
+        <button id="btn-undo">Undo</button><button id="btn-restart">Restart</button><button id="btn-menu">Menu</button>
       </div>
+    </div>
 
-      <!-- Move Log -->
-      <div id="move-log-panel">
-        <div class="panel-title">📜 BATTLE LOG</div>
-        <div id="move-log"></div>
-      </div>
+    <div id="toast" class="toast hidden"></div>
+    <button id="skip" class="hidden">Skip animation <kbd>Space</kbd></button>
+    <div id="promo-hint" class="hidden">Choose the new rank of your Padati. <span>Esc to cancel</span></div>
+    <div id="labels"></div>
+  </div>
 
-      <!-- Captured Pieces Panel -->
-      <div id="captured-panel">
-        <div class="panel-title">⚔ FALLEN WARRIORS</div>
-        <div class="captured-row">
-          <span class="cap-label">White:</span>
-          <span id="cap-white-display"></span>
-        </div>
-        <div class="captured-row">
-          <span class="cap-label">Black:</span>
-          <span id="cap-black-display"></span>
-        </div>
-      </div>
-
-      <!-- Terrain Legend -->
-      <div id="terrain-legend">
-        <div class="panel-title">🌍 TERRAIN KEY</div>
-        <div class="terrain-row" id="terrain-info-display">Capture to reveal terrain</div>
-      </div>
-
-      <!-- Game Over Screen -->
-      <div id="game-over" style="display:none;">
-        <div class="game-over-content">
-          <div class="victory-symbol">🏆</div>
-          <h2 id="winner-text">VICTORY!</h2>
-          <p id="winner-subtext">The battle has ended</p>
-          <div class="game-over-btns">
-            <button class="go-btn" onclick="window.chaturanga.resetGame()">↺ New Battle</button>
-            <button class="go-btn" onclick="window.chaturanga.goToMenu()">⌂ Main Menu</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Promotion Dialog -->
-      <div id="promotion-dialog" style="display:none;">
-        <div class="promotion-content">
-          <h3>⬆ PROMOTE PAWN</h3>
-          <p>Your soldier reaches the far line!</p>
-          <div class="promotion-options">
-            <button class="promo-btn" data-piece="queen">♛ Queen</button>
-            <button class="promo-btn" data-piece="rook">♜ Rook</button>
-            <button class="promo-btn" data-piece="bishop">♝ Bishop</button>
-            <button class="promo-btn" data-piece="knight">♞ Knight</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Check indicator -->
-      <div id="check-indicator" style="display:none;">
-        <span>⚠ CHECK! ⚠</span>
+  <!-- ===== GAME OVER ===== -->
+  <div id="over" class="screen hidden">
+    <div class="menu-card over">
+      <div id="over-crest" class="over-crest"></div>
+      <h1 id="over-title">Victory</h1>
+      <h2 id="over-sub"></h2>
+      <p id="over-text"></p>
+      <div class="menu-buttons">
+        <button id="over-restart" class="primary">New Battle</button>
+        <button id="over-view">View the Board</button>
+        <button id="over-menu">Main Menu</button>
       </div>
     </div>
   </div>
 
-  <!-- ===== BATTLE ANIMATION OVERLAY ===== -->
-  <div id="battle-overlay" style="display:none;">
-    <canvas id="battle-canvas"></canvas>
-    <div id="battle-title"></div>
-    <div id="battle-subtitle"></div>
-    <div id="battle-result"></div>
-    <div id="battle-skip">[ Click anywhere to skip ]</div>
-  </div>
-
-  <!-- Scripts -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="js/pieces.js"></script>
-  <script src="js/chess-engine.js"></script>
-  <script src="js/terrain.js"></script>
-  <script src="js/animations.js"></script>
-  <script src="js/battle-scenes.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/main.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/chess.js"></script>
+  <script src="js/ChessEngine.js"></script>
+  <script src="js/Core.js"></script>
+  <script src="js/Assets.js"></script>
+  <script src="js/Humanoid.js"></script>
+  <script src="js/PieceFactory.js"></script>
+  <script src="js/BoardManager.js"></script>
+  <script src="js/Environment.js"></script>
+  <script src="js/Effects.js"></script>
+  <script src="js/AudioManager.js"></script>
+  <script src="js/CameraManager.js"></script>
+  <script src="js/MovementAnimator.js"></script>
+  <script src="js/CombatManager.js"></script>
+  <script src="js/PieceManager.js"></script>
+  <script src="js/UIManager.js"></script>
+  <script src="js/GameManager.js"></script>
 </body>
 </html>

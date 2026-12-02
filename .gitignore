@@ -2,3 +2,8 @@
 Thumbs.db
 *.log
 node_modules/
+# local tooling for the headless browser tests (puppeteer-core)
+_tmp/
+# test run artefacts
+tests/*.txt
+tests/patch.js
