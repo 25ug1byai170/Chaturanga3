@@ -34,6 +34,7 @@ Board indicators:
 * **Crimson spiked ring** marks a legal capture.
 * **Amber squares** show the last move.
 * **Pulsing red halo** marks a Maharaja in check or checkmate.
+* **Powder ring** on the ground round each piece shows its army: saffron for white, indigo for black.
 
 File and rank letters are carved into the border so every square can be identified.
 
@@ -209,4 +210,8 @@ A replacement only has to expose the same `loco` / `act` animation channels.
 * **Draws:** draws are declared automatically (fifty-move rule, threefold repetition, insufficient material).
   There is no draw-offer button.
 * **Undo:** undo works one move at a time and skips the animation.
-* **Shadows:** shadows come from one sun light. Braziers light the scene but cast no shadows, for performance.
+* **Shadows:** shadows come from one sun light. Campfires light the scene but cast no shadows, for performance.
+  In the game, character parts under about 4 cm (beads, rivets, eyes) cast no shadow (`PieceFactory.Options.shadowMin`).
+* **Rendering load:** the 32 characters are built from about 4,800 separately drawn parts, so a frame takes about
+  7,600 draw calls including the shadow pass. Slower GPUs may drop frames. Cutting this further would need the
+  characters rebuilt around shared texture atlases.
