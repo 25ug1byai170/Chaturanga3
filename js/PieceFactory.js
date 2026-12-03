@@ -26,7 +26,9 @@
   };
 
   // Options.pedestal: the inspector shows each character on a display pedestal; the game turns it off.
-  const Options = { pedestal: true };
+  // Options.shadowMin: parts smaller than this (bounding radius, world units) cast no shadow. The game sets it so
+  // jewels, rivets and beads stay out of the shadow pass; the inspector keeps every shadow for close-ups.
+  const Options = { pedestal: true, shadowMin: 0 };
   // footing probes per piece: [half length along the heading, half width]; 0 = stands on one point (people)
   const FOOT = { pawn: [0, 0], king: [0, 0], queen: [0, 0], knight: [0.3, 0.12], bishop: [0.38, 0.2], rook: [0.42, 0.25] };
 
@@ -346,6 +348,17 @@
       this.hitbox = hb;
       this.root.userData.rig = this;
       root.Core.mergeStatic(this.root);
+      if (Options.shadowMin > 0) this.trimShadows(Options.shadowMin);
+    }
+    trimShadows(min) {
+      this.root.updateMatrixWorld(true);
+      const s = new T.Vector3(), _tv = new T.Vector3(), _tq = new T.Quaternion();
+      this.root.traverse(o => {
+        if (!o.isMesh || !o.castShadow || !o.geometry) return;
+        const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+        o.matrixWorld.decompose(_tv, _tq, s);
+        if (g.boundingSphere.radius * Math.max(s.x, s.y, s.z) < min) o.castShadow = false;
+      });
     }
     build() {
       const P = this.P, type = this.type, side = this.side, sc = this.info.scale;

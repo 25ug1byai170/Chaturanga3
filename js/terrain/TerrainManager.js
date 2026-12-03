@@ -227,6 +227,10 @@ float tVeg = step(1.5, tKind) * step(tKind, 4.5);
 tCol = mix(tCol, tCol * 0.82, tOcc * tVeg * (1.0 - smoothstep(0.22, 0.46, length(tL))) * 0.6);        // trampled vegetation
 if (tType > 1.5 && tType < 2.5) tCol = mix(tCol, tCol * 1.12 + 0.02, tOcc * (1.0 - smoothstep(0.06, 0.14, abs(tHead(tL, tYaw).x))) * 0.5); // gallop path
 if (tType > 2.5 && tType < 3.5) tCol = mix(tCol, tCol * vec3(0.75, 1.05, 0.72), tOcc * tVeg * smoothstep(0.3, 0.5, length(tL)) * 0.7); // forest thickens round the Gaja
+// army ring: a thin, broken line of coloured powder round each occupied square (saffron for white, indigo for black)
+float tRr = length(tL);
+float tRing = smoothstep(0.39, 0.405, tRr) * (1.0 - smoothstep(0.425, 0.44, tRr)) * tOcc * (0.45 + 0.55 * step(0.3, tnoise(tP * 34.0)));
+tCol = mix(tCol, mix(vec3(0.98, 0.6, 0.14), vec3(0.2, 0.28, 0.78), tSide), tRing * 0.75);
 if (tRoyal > 0.5) { vec3 rc = mix(vec3(1.0, 0.45, 0.05), vec3(0.5, 0.05, 0.12), tSide); float rg = tRangoli(tL, uTime) * tOcc; tCol = mix(tCol, rc, rg * 0.85); tRough = mix(tRough, 0.5, rg); }
 // ---------------- BATTLEFIELD DAMAGE (temporary) ----------------
 float tChurn = tDmg * (0.35 + 0.25 * tnoise(tP * 12.0));                       // trampled, churned earth over the whole square

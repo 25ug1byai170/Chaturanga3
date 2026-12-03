@@ -16,6 +16,7 @@
       this.lastMove = null; this.clock = new T.Clock(); this.time = 0; this.runId = 0;
       this.initGL();
       root.PieceFactory.Options.pedestal = false;            // on the battlefield the characters stand on the terrain itself
+      root.PieceFactory.Options.shadowMin = 0.018;           // parts under ~4 cm (beads, rivets, eyes) skip the shadow pass
       this.S = new Scheduler();
       this.engine = new root.ChessEngine();
       this.audio = new root.AudioManager();
