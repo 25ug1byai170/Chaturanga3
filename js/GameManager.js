@@ -15,6 +15,7 @@
       this.selected = null; this.legal = []; this.hover = null; this.followTurn = false;
       this.lastMove = null; this.clock = new T.Clock(); this.time = 0; this.runId = 0;
       this.initGL();
+      root.PieceFactory.Options.pedestal = false;            // on the battlefield the characters stand on the terrain itself
       this.S = new Scheduler();
       this.engine = new root.ChessEngine();
       this.audio = new root.AudioManager();
@@ -24,6 +25,7 @@
       this.pieces = new root.PieceManager(this.scene, this.board);
       this.fx = new root.Effects(this.scene);
       this.terrain = new root.TerrainManager(this.scene);    // dynamic two-layer terrain (visual only)
+      this.board.drape(this.terrain);                        // square highlights and picking follow the 3D blocks
       const ctx = { S: this.S, audio: this.audio, fx: this.fx, cam: this.cam, scene: this.scene, terrain: this.terrain };
       this.move = ctx.move = new root.MovementAnimator(ctx);
       this.combat = new root.CombatManager(ctx);
@@ -340,7 +342,7 @@
       const types = [['queen', 'q'], ['rook', 'r'], ['bishop', 'b'], ['knight', 'n']];
       const dirz = color === 'white' ? 1 : -1;       // candidates float on the player's side of the promotion square
       this.candidates = types.map(([type, key], i) => {
-        const rig = root.PieceFactory.create(type, color);
+        const rig = root.PieceFactory.create(type, color); rig.grounded = false;   // floats above the board
         const x = clamp(p.x + (i - 1.5) * 1.5, -3.2, 3.2);
         rig.root.position.set(x, 2.2, p.z + dirz * 1.2); rig.root.scale.setScalar(0.001);
         rig.baseX = x; rig.type2 = type; this.scene.add(rig.root);

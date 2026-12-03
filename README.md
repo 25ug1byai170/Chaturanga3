@@ -68,7 +68,8 @@ js/
   PieceFactory.js     builds the six characters (horse, elephant, chariot rigs) and their pose channels
   PieceManager.js     PieceManager: which 3D rig stands on which square, verify / rebuild against the engine
   BoardManager.js     8x8 board, labels, square picking, all square indicators
-  Environment.js      arena: temple colonnades, cusped-arch palace facade, chhatris, banners, braziers, fort
+  Environment.js      battlefield: rolling trampled plain, massed ranks and war elephants of both armies, dhvaja banners,
+                      camps with campfires, smoke columns, drifting dust, ridges and a hill fort in the dusk haze
   Effects.js          dust, sparks, golden dissolve, marigold petals, light columns
   MovementAnimator.js MovementAnimator: per-character gaits, distance-driven footfalls, sound sync
   CombatManager.js    CombatManager: one reusable capture choreography + per-piece attack / defence data
@@ -86,6 +87,17 @@ tests/
   audit-old.js        documents the bugs of the previous hand-written engine
 legacy/               the previous engine, kept for reference only
 ```
+
+## The battlefield
+
+The board lies at ground level in an open battlefield, built at true scale: one square is about 2.4 m and a Padati stands about 0.75 units.
+* Each square is a 3D block of earth cut from one continuous landscape. You see dune crests, basalt crags, snow drifts, furrowed fields, root-bound forest floor and sunken river and marsh. The blocks have soil walls with strata, and narrow joints separate them.
+* Plateaus differ by up to about 40 cm between lands, so rivers lie below the plains and the Himalayan squares stand above them. Relief inside a square reaches about 20 cm.
+* There are no pedestals. The characters stand on the ground itself and walk, gallop or roll across it. They step up and down between blocks. Horses, the elephant and the chariot pitch and roll with the slope under them.
+* Vegetation, particles, square highlights and mouse picking all follow the same height model (`TerrainManager.heightAt`, exposed as `window.Ground.at`).
+* Each army's massed ranks stand behind its line, with war elephants and banners and its camp further back. Smoke from the wider battle and low dust drift across the field.
+
+The Inspector (`inspect.html`) still shows each character on its display pedestal.
 
 ## Dynamic terrain
 

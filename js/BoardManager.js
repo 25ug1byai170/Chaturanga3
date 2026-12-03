@@ -36,7 +36,7 @@
         this.squares[r] = []; this.overlays[r] = [];
         for (let c = 0; c < 8; c++) {
           const m = new T.Mesh(sqGeo, (r + c) % 2 === 0 ? lightMat : darkMat);
-          m.position.set(c - 3.5, -0.06, r - 3.5); m.receiveShadow = true;
+          m.position.set(c - 3.5, -0.18, r - 3.5); m.receiveShadow = true;     // carved bed under the 3D terrain blocks
           m.userData.sq = [r, c]; m.name = 'sq-' + name(r, c);
           g.add(m); this.squares[r][c] = m;
           const ov = new T.Mesh(new T.PlaneGeometry(0.97, 0.97), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
@@ -80,25 +80,8 @@
         [[(i - 3.5), 4.38, 0], [(i - 3.5), -4.38, Math.PI]].forEach(([x, z, rot]) => { const m = new T.Mesh(new T.PlaneGeometry(0.42, 0.42), lblMat(f)); m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, 0.065, z); m.renderOrder = 3; g.add(m); });
         [[-4.38, i - 3.5, Math.PI / 2], [4.38, i - 3.5, -Math.PI / 2]].forEach(([x, z, rot]) => { const m = new T.Mesh(new T.PlaneGeometry(0.42, 0.42), lblMat(rk)); m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, 0.065, z); m.renderOrder = 3; g.add(m); });
       }
-      // --- stepped sandstone plinth with carved lotus frieze
-      const stoneTex = Tex.sandstone('#c98f5e', 9, [4, 1]);
-      const stone = std(0xffffff, 0.85, 0, { map: stoneTex });
-      const friezeTex = Tex.border(); friezeTex.wrapS = friezeTex.wrapT = T.RepeatWrapping; friezeTex.repeat.set(3, 1);
-      const frieze = std(0xffffff, 0.7, 0.1, { map: friezeTex });
-      const tiers = [[10.0, -0.1, 0.44, frieze], [11.8, -0.54, 0.44, stone], [13.8, -0.98, 0.52, frieze]];
-      tiers.forEach(([s, top, h, side]) => {
-        const m = new T.Mesh(new T.BoxGeometry(s, h, s), [side, side, stone, stone, side, side]);
-        m.position.set(0, top - h / 2, 0); m.receiveShadow = true; m.castShadow = true; g.add(m);
-      });
-      // corner stair/lotus posts along plinth edge and diya lamps
+      // the board lies at ground level in the battlefield (Environment); the carved border is a low stone kerb
       this.lamps = [];
-      for (let i = 0; i < 28; i++) {
-        const t = i / 28 * 4, side = Math.floor(t), u = (t - side) * 13.2 - 6.6;
-        const pos = [[u, 6.7], [6.7, -u], [-u, -6.7], [-6.7, u]][side];
-        const lamp = new T.Mesh(new T.SphereGeometry(0.05, 6, 5), new T.MeshBasicMaterial({ color: 0xffb23a }));
-        lamp.position.set(pos[0], -0.99 + 0.56, pos[1]); lamp.scale.y = 1.4; lamp.userData.dynamic = true; g.add(lamp); this.lamps.push(lamp);
-        const cup = new T.Mesh(new T.CylinderGeometry(0.07, 0.04, 0.04, 8), bronze); cup.position.set(pos[0], -0.99 + 0.5, pos[1]); g.add(cup);
-      }
     }
 
     // ----- coordinates -----
@@ -106,11 +89,28 @@
     squareCenter(r, c, y) { return world(r, c, y); }
     squareName(r, c) { return name(r, c); }
 
+    // Lay the square highlights over the 3D terrain blocks (called once the TerrainManager exists).
+    drape(terrain) {
+      this.terrain = terrain;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const ov = this.overlays[r][c];
+        ov.geometry.dispose(); ov.geometry = terrain.tileTop(r * 8 + c, 0.006);
+        ov.rotation.set(0, 0, 0); ov.position.set(c - 3.5, 0, r - 3.5);
+        Object.assign(ov.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      }
+      this.markers.forEach((m, k) => { const r = +k[k.length - 2], c = +k[k.length - 1]; m.position.y = terrain.peakAt(r * 8 + c, 0.46) + 0.01; });
+    }
+
     // Find square under screen ray. Returns [r,c] or null.
     pickSquare(ndc, camera) {
       this.ray.setFromCamera(ndc, camera);
       const hit = new T.Vector3();
       if (!this.ray.ray.intersectPlane(this.plane, hit)) return null;
+      // walk the hit onto the relief: re-intersect at the ground height found under the previous guess
+      if (this.terrain) for (let k = 0; k < 3; k++) {
+        const pl = new T.Plane(new T.Vector3(0, 1, 0), -this.terrain.heightAt(hit.x, hit.z));
+        if (!this.ray.ray.intersectPlane(pl, hit)) break;
+      }
       const c = Math.floor(hit.x + 4), r = Math.floor(hit.z + 4);
       if (r < 0 || r > 7 || c < 0 || c > 7) return null;
       return [r, c];
@@ -121,7 +121,7 @@
     _marker(kind, r, c) {
       const key = kind + r + c; let m = this.markers.get(key);
       if (m) { m.visible = true; return m; }
-      m = new T.Group(); m.position.set(c - 3.5, 0.02, r - 3.5);
+      m = new T.Group(); m.position.set(c - 3.5, this.terrain ? this.terrain.peakAt(r * 8 + c, 0.46) + 0.01 : 0.02, r - 3.5);
       if (kind === 'legal') {                 // marigold lotus
         const gold = new T.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0.95 });
         for (let i = 0; i < 8; i++) { const p = new T.Group(); p.rotation.y = i / 8 * Math.PI * 2; const pt = new T.Mesh(new T.ConeGeometry(0.05, 0.2, 4), gold); pt.rotation.x = Math.PI / 2; pt.position.set(0, 0.012, 0.12); pt.scale.set(1, 1, 0.35); p.add(pt); m.add(p); }

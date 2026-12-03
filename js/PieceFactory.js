@@ -25,6 +25,11 @@
     king: { name: 'Maharaja', title: 'Great King', sa: 'महाराजा', radius: 0.34, height: 1.35, mass: 2.5, scale: 1.08 }
   };
 
+  // Options.pedestal: the inspector shows each character on a display pedestal; the game turns it off.
+  const Options = { pedestal: true };
+  // footing probes per piece: [half length along the heading, half width]; 0 = stands on one point (people)
+  const FOOT = { pawn: [0, 0], king: [0, 0], queen: [0, 0], knight: [0.3, 0.12], bishop: [0.38, 0.2], rook: [0.42, 0.25] };
+
   // ---------- pedestal (shared by both armies) ----------
   function pedestal(P, side) {
     const g = piv(null);
@@ -344,8 +349,10 @@
     }
     build() {
       const P = this.P, type = this.type, side = this.side, sc = this.info.scale;
-      this.ped = pedestal(P, side); this.root.add(this.ped);
-      const m = this.model; m.position.y = 0.055;
+      // display pedestal for the inspector only; on the battlefield the characters stand on the ground itself
+      this.ped = Options.pedestal ? pedestal(P, side) : null; if (this.ped) this.root.add(this.ped);
+      this.lift = this.ped ? 0.055 : 0;
+      const m = this.model; m.position.y = this.lift;
       const seed = type.length * 3 + (side === 'white' ? 1 : 2);
       switch (type) {
         case 'pawn': {
@@ -415,36 +422,54 @@
       const a = this.act, m = this.model;
       this.solver(t);
       // whole-body channels
-      let y = 0.055, rx = 0, rz = 0, ry = 0, px = 0, pz = 0;
+      let y = this.lift + this.footing(dt), rx = this.pitch, rz = this.roll, ry = 0, px = 0, pz = 0;
       const D = a.defeat, Hh = a.hit;
       if (this.ownsBody) {
         // the character animates its own kneel / defeat; only travel offsets apply here
         if (this.act.spin) ry = this.act.spin * Math.PI * 2;
       } else if (this.type === 'pawn' || this.type === 'queen' || this.type === 'king') {
         const kneel = clamp(D / 0.4, 0, 1), fall = clamp((D - 0.3) / 0.7, 0, 1);
-        rx = -1.5 * fall; y += 0.07 * fall - 0.12 * kneel * (1 - fall);
-        rz = 0.15 * fall * this.defeatSide;
+        rx += -1.5 * fall; y += 0.07 * fall - 0.12 * kneel * (1 - fall);
+        rz += 0.15 * fall * this.defeatSide;
         pz = -0.08 * Hh;
         if (this.act.spin) ry = this.act.spin * Math.PI * 2;
       } else if (this.type === 'knight') {
-        rz = D * (Math.PI / 2 - 0.05) * this.defeatSide; y += D * 0.16;
+        rz += D * (Math.PI / 2 - 0.05) * this.defeatSide; y += D * 0.16;
       } else if (this.type === 'bishop') {
         const D2 = this.el.D2 || 0;
-        rz = D2 * 1.2 * this.defeatSide; y += D2 * 0.12; px = 0;
+        rz += D2 * 1.2 * this.defeatSide; y += D2 * 0.12; px = 0;
       } else if (this.type === 'rook') {
-        y += 0; rx = -Hh * 0.06;
+        rx += -Hh * 0.06;
       }
       pz += this.lunge;
       m.position.set(px, y + this.hover, pz); m.rotation.set(rx, ry, rz);
-      this.ped.visible = true;
+    }
+    // Ground under the rig: height (smoothed, so a block edge reads as a quick step up or down) and, for
+    // horses, the elephant and the chariot, the pitch and roll of the ground beneath their length and width.
+    footing(dt) {
+      if (this.grounded === false) { this.gy = 0; this.pitch = this.roll = 0; return 0; }
+      const G = root.Ground, p = this.root.position, yaw = this.root.rotation.y;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), L = FOOT[this.type][0], W = FOOT[this.type][1];
+      const h0 = G.at(p.x, p.z);
+      let h = h0, pitch = 0, roll = 0;
+      if (L > 0) {
+        const hf = G.at(p.x + fx * L, p.z + fz * L), hb = G.at(p.x - fx * L, p.z - fz * L);
+        const hr = G.at(p.x + fz * W, p.z - fx * W), hl = G.at(p.x - fz * W, p.z + fx * W);
+        h = (hf + hb + hr + hl + h0 * 2) / 6;
+        pitch = clamp(-Math.atan2(hf - hb, 2 * L), -0.18, 0.18);
+        roll = clamp(Math.atan2(hr - hl, 2 * W), -0.1, 0.1);
+      }
+      if (this.gy === undefined || !(dt > 0)) { this.gy = h; this.pitch = pitch; this.roll = roll; }
+      else { const k = Math.min(1, dt * 14); this.gy += (h - this.gy) * k; this.pitch += (pitch - this.pitch) * k; this.roll += (roll - this.roll) * k; }
+      return this.gy;
     }
     reset() {
       Object.keys(this.act).forEach(k => this.act[k] = 0);
       this.lunge = 0; this.hover = 0; this.loco.amp = 0;
-      this.model.position.set(0, 0.055, 0); this.model.rotation.set(0, 0, 0); this.model.scale.set(1, 1, 1);
+      this.model.position.set(0, this.lift, 0); this.model.rotation.set(0, 0, 0); this.model.scale.set(1, 1, 1);
     }
   }
 
   function create(type, side) { return new Rig(type, side); }
-  root.PieceFactory = { create, INFO, Rig };
+  root.PieceFactory = { create, INFO, Rig, Options };
 })(window);

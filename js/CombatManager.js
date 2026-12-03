@@ -35,7 +35,7 @@
         locking: att.type === 'bishop' && (def.type === 'bishop' || def.type === 'knight')
       };
     }
-    point(rig, y) { return new T.Vector3(rig.root.position.x, y === undefined ? 0.5 : y, rig.root.position.z); }
+    point(rig, y) { const p = rig.root.position; return new T.Vector3(p.x, (y === undefined ? 0.5 : y) + root.Ground.at(p.x, p.z), p.z); }
 
     shootArrow(from, to, rig) {
       const g = new T.Group(); const P = rig.P;
@@ -93,8 +93,8 @@
       if (fl.volley) {
         volley = S.after(Math.max(0.25, runUp / 4.6 * 0.5), async () => {
           att.act.strike = 1; await S.wait(0.05); att.act.strike = 0;
-          await this.shootArrow(att.root.position.clone().add(new T.Vector3(0, 0.6, 0)).addScaledVector(dir, 0.3), this.point(def, 0.55), att);
-          audio.play('shield', { gain: 0.8 }); fx.sparks(def.root.position.x, 0.55, def.root.position.z, 8, false); cam.kick(0.15);
+          await this.shootArrow(att.root.position.clone().add(new T.Vector3(0, 0.6 + (att.gy || 0), 0)).addScaledVector(dir, 0.3), this.point(def, 0.55), att);
+          audio.play('shield', { gain: 0.8 }); fx.sparks(def.root.position.x, 0.55 + root.Ground.at(def.root.position.x, def.root.position.z), def.root.position.z, 8, false); cam.kick(0.15);
           await S.tween(0.12, k => def.act.hit = Math.sin(k * Math.PI) * 0.7);
         });
       }
@@ -103,8 +103,8 @@
       if (fl.counter) {
         counter = S.after(0.35, async () => {
           def.act.strike = 1; await S.wait(0.05); def.act.strike = 0;
-          await this.shootArrow(def.root.position.clone().add(new T.Vector3(0, 0.6, 0)).addScaledVector(dir, -0.3), this.point(att, 0.6), def);
-          audio.play('clash', { gain: 0.6 }); fx.sparks(att.root.position.x, 0.6, att.root.position.z, 10, false); cam.kick(0.1);
+          await this.shootArrow(def.root.position.clone().add(new T.Vector3(0, 0.6 + (def.gy || 0), 0)).addScaledVector(dir, -0.3), this.point(att, 0.6), def);
+          audio.play('clash', { gain: 0.6 }); fx.sparks(att.root.position.x, 0.6 + root.Ground.at(att.root.position.x, att.root.position.z), att.root.position.z, 10, false); cam.kick(0.1);
         });
       }
       const charge = move.travel(att, P1, E, { speedMul: 1.45, noSettle: true });
@@ -176,14 +176,14 @@
       if (att.type === 'queen') S.tween(style.strike, k => att.act.spin = k, { ease: Ease.inOut }).then(() => att.act.spin = 0);
       const reach = o.parried ? style.lunge * 0.7 : style.lunge;
       await S.tween(style.strike, k => { att.act.strike = k; att.act.windup = 1; att.lunge = reach * k; }, { ease: Ease.in3 });
-      const cx = (att.root.position.x + def.root.position.x) / 2, cz = (att.root.position.z + def.root.position.z) / 2;
+      const cx = (att.root.position.x + def.root.position.x) / 2, cz = (att.root.position.z + def.root.position.z) / 2, cy = 0.55 + root.Ground.at(cx, cz);
       if (o.parried) {
-        audio.play(def.type === 'pawn' ? 'shield' : 'clash', { gain: 1 }); fx.sparks(cx, 0.55, cz, 26, true); cam.kick(0.3); S.slowmo(0.2, 0.09);
+        audio.play(def.type === 'pawn' ? 'shield' : 'clash', { gain: 1 }); fx.sparks(cx, cy, cz, 26, true); cam.kick(0.3); S.slowmo(0.2, 0.09);
         await S.tween(0.18, k => def.act.hit = Math.sin(k * Math.PI) * 0.35);
       } else {
         const big = style.power >= 3;
         audio.play('impact', { gain: 0.6 + style.power * 0.1 }); if (def.type === 'pawn' || def.type === 'queen') audio.play('shield', { gain: 0.6 });
-        fx.sparks(cx, 0.55, cz, big ? 34 : 22, big); fx.dustPuff(cx, cz, 10, 1.2, dir); fx.ring(cx, cz, 0xfff0b0);
+        fx.sparks(cx, cy, cz, big ? 34 : 22, big); fx.dustPuff(cx, cz, 10, 1.2, dir); fx.ring(cx, cz, 0xfff0b0);
         if (this.c.terrain) this.c.terrain.impact(cx, cz, style.power);   // splash / mud / snow / rock chips by terrain
         cam.kick(0.25 + style.power * 0.07); S.slowmo(0.12, 0.12 + style.power * 0.02);
         if (att.type === 'king') audio.play('drum', { gain: 1 });

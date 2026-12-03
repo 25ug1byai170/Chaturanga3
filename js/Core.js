@@ -4,6 +4,8 @@
 (function (root) {
   'use strict';
   const T = root.THREE;
+  // ground height under a world (x, z). TerrainManager installs the real 3D tile surface; elsewhere (inspector) it is flat.
+  root.Ground = root.Ground || { at: () => 0 };
 
   const Ease = {
     linear: t => t,

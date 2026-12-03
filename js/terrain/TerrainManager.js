@@ -22,10 +22,50 @@
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const SLOTS = { blade: 10, canopy: 3, cone: 2, trunk: 4, rock: 4, mound: 3, debris: 6 };
 
+  // ------------------------------------------------------------------ 3D relief
+  // One height model drives the tile mesh, the props, the particles and the pieces' footing.
+  // Scale: a square is ~2.4 m (a Padati stands ~0.75 units). Plateaus step by up to ~0.16 (~40 cm) between
+  // lands, and relief inside a square reaches ~0.08 (dune crests, basalt crags, snow drifts). The noise runs in
+  // WORLD coordinates, so neighbouring squares of the same land read as one landscape cut into square blocks.
+  const TILE = 0.492, BED = -0.12, NSEG = 20, NV = NSEG + 1;
+  const h2 = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vnoise = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = h2(ix, iy), b = h2(ix + 1, iy), c = h2(ix, iy + 1), d = h2(ix + 1, iy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  const fbm = (x, y) => { let s = 0, a = 0.5; for (let i = 0; i < 4; i++) { s += a * vnoise(x, y); x = x * 2.03 + 1.7; y = y * 2.03 + 1.7; a *= 0.5; } return s; };
+  const ridged = (x, y) => { let s = 0, a = 0.5; for (let i = 0; i < 4; i++) { s += a * (1 - Math.abs(2 * vnoise(x, y) - 1)); x = x * 2.1 + 3.1; y = y * 2.1 + 1.3; a *= 0.5; } return s; };
+  // resting level of each land: rivers and marsh lie below the plains, the Himalaya and the plateaus above
+  const plateau = t => t.kind === 'water' ? -0.075 : t.kind === 'marsh' ? -0.03 : 0.012 + t.elev * 0.075;
+  function relief(kind, x, z) {
+    switch (kind) {
+      case 'sand': { const w = fbm(x * 0.9, z * 0.9), d = Math.sin(x * 2.6 + z * 1.1 + w * 5.0) * 0.5 + 0.5;
+        return 0.09 * Math.pow(d, 1.8) + 0.004 * Math.sin(x * 14 + w * 6 + z * 3) - 0.032; }            // dune crests + wind ripples
+      case 'salt': return 0.006 * fbm(x * 3, z * 3) - 0.003;                                             // flat crust
+      case 'field': return 0.008 * (Math.sin((x + z) * 22) * 0.5 + 0.5) + 0.014 * fbm(x * 1.2, z * 1.2) - 0.011; // furrows
+      case 'grass': return 0.042 * fbm(x * 1.6, z * 1.6) - 0.02;
+      case 'forest': return 0.05 * fbm(x * 1.3 + 5, z * 1.3) + 0.014 * vnoise(x * 7, z * 7) - 0.03;     // roots and hummocks
+      case 'marsh': { const p = fbm(x * 3.5, z * 3.5); return 0.016 * p - 0.025 * sstep(0.5, 0.62, p); } // mud banks and pools
+      case 'water': return 0;
+      case 'rock': return 0.13 * Math.pow(ridged(x * 1.4, z * 1.4), 2.2) + 0.016 * vnoise(x * 9, z * 9) - 0.045; // crags
+      case 'snow': return 0.08 * fbm(x * 1.1 + 2, z * 1.1) - 0.032;                                      // drifts
+      case 'ice': return 0.03 * Math.pow(fbm(x * 1.8, z * 1.8), 1.5) - 0.01;
+      default: return 0.03 * fbm(x * 1.5, z * 1.5) - 0.02 * Math.pow(1 - Math.abs(2 * vnoise(x * 2.2, z * 2.2) - 1), 6) - 0.012; // laterite gullies
+    }
+  }
+  // top of square i at tile-local (u, v)
+  function tileHeight(t, x, z, u, v) {
+    const e = Math.max(Math.abs(u), Math.abs(v));
+    const foot = 0.3 + 0.7 * sstep(0.1, 0.42, e);                 // ground is calmer where the occupant stands
+    const bevel = t.kind === 'water' ? 0 : 0.014 * sstep(0.45, TILE, e);   // worn, rounded block edges
+    return plateau(t) + relief(t.kind, x, z) * foot - bevel;
+  }
+
   // ------------------------------------------------------------------ shader
   const FRAG_HEAD = `
 uniform sampler2D tState; uniform sampler2D tAux; uniform sampler2D tTrail; uniform sampler2D tPal; uniform float uTime;
-varying vec3 vTP;
+varying vec3 vTP; varying float vWall;
 float th21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float tnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(th21(i), th21(i + vec2(1.0, 0.0)), f.x), mix(th21(i + vec2(0.0, 1.0)), th21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -69,6 +109,12 @@ float tRangoli(vec2 L, float t){
   float dots = 1.0 - smoothstep(0.008, 0.016, length(L - vec2(cos(aa), sin(aa)) * 0.478));
   return clamp(max(max(petals, inner), max(ring, dots)), 0.0, 1.0);
 }
+// screen-space bump: perturb the view-space normal by the slope of a procedural detail height
+vec3 tBump(vec3 sp, vec3 sn, float h){
+  vec3 sx = dFdx(sp), sy = dFdy(sp); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx); float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(det) * sn - grad);
+}
 vec2 tHead(vec2 L, float yaw){ float c = cos(yaw), s = sin(yaw); return vec2(L.x * c - L.y * s, L.x * s + L.y * c); }
 vec4 tPalAt(float id, float row){ return texture2D(tPal, vec2((id + 0.5) / 16.0, (row + 0.5) / 4.0)); }
 `;
@@ -81,33 +127,52 @@ float tId = floor(tS.r * 255.0 + 0.5);
 vec3 tc1 = pow(tPalAt(tId, 0.0).rgb, vec3(2.2)); vec3 tc2 = pow(tPalAt(tId, 1.0).rgb, vec3(2.2));
 vec4 tPr = tPalAt(tId, 2.0);
 float tKind = floor(tPr.r * 255.0 + 0.5); float tRough = tPr.g; float tWet = tPr.b; float tElev = tPr.a; float tMetal = 0.0;
-vec3 tCol;
+vec3 tCol; float tH = 0.0;     // tH: fine detail height (world units) that only bends the lighting normal
+float tGrit = tnoise(tP * 140.0) * 0.6 + tnoise(tP * 57.0) * 0.4;   // close-up grain shared by every land
 // ---------------- BASE TERRAIN (never modified by pieces) ----------------
 if (tKind < 0.5) {               // sand dunes
   float rip = sin(tP.x * 14.0 + tfbm(tP * 2.0) * 6.0 + tP.y * 3.0) * 0.5 + 0.5;
-  tCol = mix(tc2, tc1, rip * 0.6 + tfbm(tP * 6.0) * 0.4);
+  tCol = mix(tc2, tc1, rip * 0.35 + tfbm(tP * 6.0) * 0.45 + tGrit * 0.2);
+  tH = rip * 0.004 + tGrit * 0.0012;
 } else if (tKind < 1.5) {        // salt crust polygons
-  tCol = mix(tc2, tc1, smoothstep(0.0, 0.08, tcells(tP * 5.0))) * (0.93 + 0.07 * tnoise(tP * 30.0));
-} else if (tKind < 2.5) {        // furrowed fields
-  tCol = mix(tc2, tc1, (sin((tP.x + tP.y) * 22.0) * 0.5 + 0.5) * 0.5 + tfbm(tP * 4.0) * 0.5);
-} else if (tKind < 3.5) {        // tall grass
-  tCol = mix(tc2, tc1, tnoise(vec2(tP.x * 40.0, tP.y * 6.0) + tfbm(tP * 3.0) * 3.0));
+  float cl = tcells(tP * 5.0);
+  tCol = mix(tc2, tc1, smoothstep(0.0, 0.05, cl)) * (0.9 + 0.1 * tGrit);
+  tH = smoothstep(0.0, 0.05, cl) * 0.002 + tGrit * 0.0006;
+} else if (tKind < 2.5) {        // furrowed fields with stubble
+  float fu = sin((tP.x + tP.y) * 22.0) * 0.5 + 0.5;
+  tCol = mix(tc2, tc1, fu * 0.4 + tfbm(tP * 4.0) * 0.4 + tGrit * 0.2);
+  tH = fu * 0.004 + tGrit * 0.0015;
+} else if (tKind < 3.5) {        // trampled grassland
+  float bl = tnoise(vec2(tP.x * 40.0, tP.y * 6.0) + tfbm(tP * 3.0) * 3.0);
+  tCol = mix(tc2, tc1, bl * 0.7 + tGrit * 0.3) * (0.85 + 0.25 * tfbm(tP * 1.3));
+  tH = bl * 0.003 + tGrit * 0.002;
 } else if (tKind < 4.5) {        // forest floor with leaf litter
-  tCol = mix(tc2, tc1, tfbm(tP * 9.0)); tCol = mix(tCol, tc1 * 1.3, smoothstep(0.55, 0.7, tnoise(tP * 18.0)) * 0.4);
+  float lf = smoothstep(0.55, 0.7, tnoise(tP * 18.0));
+  tCol = mix(tc2, tc1, tfbm(tP * 9.0)); tCol = mix(tCol, tc1 * 1.2 + vec3(0.04, 0.02, 0.0), lf * 0.4);
+  tH = lf * 0.002 + tGrit * 0.002 + tfbm(tP * 9.0) * 0.002;
 } else if (tKind < 5.5) {        // mangrove mud with tidal pools
   float pool = smoothstep(0.5, 0.62, tfbm(tP * 3.5 + vec2(0.0, uTime * 0.02)));
-  tCol = mix(tc1, tc2, pool); tRough = mix(tRough, 0.12, pool);
-} else if (tKind < 6.5) {        // flowing shallow water
-  float wv = tfbm(tP * 4.0 + vec2(uTime * 0.15, uTime * 0.08)) + 0.08 * sin(tP.y * 18.0 + uTime * 1.6 + tfbm(tP * 3.0) * 4.0);
-  tCol = mix(tc2, tc1, wv) + pow(tnoise(tP * 9.0 + vec2(uTime * 0.35, uTime * 0.2)), 10.0) * 0.45;
-} else if (tKind < 7.5) {        // cracked basalt / rocky ridge
-  tCol = mix(tc2 * 0.6, mix(tc2, tc1, tfbm(tP * 7.0)), smoothstep(0.0, 0.06, tcells(tP * 3.2)));
-} else if (tKind < 8.5) {        // powder snow with sparkle
-  tCol = mix(tc2, tc1, tfbm(tP * 5.0) * 0.6 + 0.4) + pow(th21(floor(tP * 120.0)), 40.0) * 0.8;
+  tCol = mix(tc1, tc2 * 0.8, pool); tRough = mix(tRough, 0.06, pool);
+  tH = (1.0 - pool) * (tGrit * 0.002 + tfbm(tP * 12.0) * 0.002) + pool * 0.0004 * sin(dot(tP, vec2(30.0, 21.0)) - uTime * 2.0);
+} else if (tKind < 6.5) {        // flowing shallow water: dark, glossy, wind-ruffled; the sky does the colouring
+  float wv = tfbm(tP * 4.0 + vec2(uTime * 0.15, uTime * 0.08));
+  tCol = mix(tc2 * 0.55, tc1 * 0.7, wv * 0.6) + pow(tnoise(tP * 9.0 + vec2(uTime * 0.35, uTime * 0.2)), 12.0) * 0.12;
+  tH = 0.0015 * sin(tP.y * 18.0 + uTime * 1.6 + tfbm(tP * 3.0) * 4.0) + 0.0012 * tnoise(tP * 26.0 + vec2(uTime * 0.9, uTime * 0.5));
+  tRough = 0.05;
+} else if (tKind < 7.5) {        // cracked basalt / rocky ridge: the cracks are real grooves
+  float cl = tcells(tP * 3.2), cr = smoothstep(0.0, 0.035, cl);
+  tCol = mix(tc2 * 0.55, mix(tc2, tc1, tfbm(tP * 7.0) * 0.7 + tGrit * 0.3), cr);
+  tH = cr * 0.004 + tGrit * 0.0025 + tfbm(tP * 7.0) * 0.003;
+} else if (tKind < 8.5) {        // wind-packed snow with sparkle
+  tCol = mix(tc2, tc1, tfbm(tP * 5.0) * 0.6 + 0.4) + pow(th21(floor(tP * 120.0)), 40.0) * 0.6;
+  tH = tfbm(tP * 5.0) * 0.004 + tnoise(tP * 30.0) * 0.001;
 } else if (tKind < 9.5) {        // glacier ice (glossy: reflects the sky environment)
-  tCol = mix(tc2, tc1, tfbm(tP * 3.0)); tCol = mix(tCol * 0.75, tCol, smoothstep(0.0, 0.03, tcells(tP * 2.5))); tMetal = 0.15;
+  float cl = smoothstep(0.0, 0.03, tcells(tP * 2.5));
+  tCol = mix(tc2, tc1, tfbm(tP * 3.0)); tCol = mix(tCol * 0.75, tCol, cl); tMetal = 0.15;
+  tH = cl * 0.0025 + tnoise(tP * 20.0) * 0.0006;
 } else {                         // laterite soil
   tCol = mix(tc2, tc1, tfbm(tP * 6.0)) * (0.9 + 0.2 * smoothstep(0.6, 0.8, tnoise(tP * 20.0)));
+  tH = tfbm(tP * 6.0) * 0.003 + tGrit * 0.002;
 }
 tCol *= 1.0 + tElev * 0.35 * (tfbm(tP * 1.7 + 9.0) - 0.5);      // relief shading from elevation
 // ---------------- ACTIVE TERRAIN (piece adaptation, blended over the base) ----------------
@@ -126,15 +191,16 @@ if (tKind > 5.5 && tKind < 6.5) {                       // water: expanding ripp
 } else if (tKind > 6.5 && tKind < 7.5) { tCol = mix(tCol, tCol * 1.25 + 0.03, tImp * 0.45);        // rock: pale scuffs
 } else if ((tKind > 4.5 && tKind < 5.5) || tWet > 0.6) { tCol = mix(tCol, tc2 * 0.35, tImp); tRough = mix(tRough, 0.12, tImp); // water-filled mud prints
 } else { tCol = mix(tCol, tCol * 0.55, tImp); }                                                       // soft ground
-// displacement rim just outside the pedestal: ground pushed aside by the occupant's weight
-float tR = length(tL);
-float tRim = smoothstep(0.37, 0.43, tR) * (1.0 - smoothstep(0.5, 0.66, tR)) * tOcc * (0.45 + 0.55 * tInt);
+if (tKind < 5.5 || tKind > 6.5) tH -= tImp * (tKind > 6.5 && tKind < 7.5 ? 0.001 : 0.007);         // prints are pressed into the ground
+// ground pushed aside by the occupant's weight: a soft, irregular halo around the footprint
+float tR = length(tL) * (0.9 + 0.2 * tnoise(tP * 9.0));
+float tRim = smoothstep(0.24, 0.34, tR) * (1.0 - smoothstep(0.36, 0.5, tR)) * tOcc * (0.25 + 0.35 * tInt);
 if (tKind > 7.5 && tKind < 8.5) tCol = mix(tCol, tCol * 1.08 + 0.06, tRim);                       // snow piled up
 else if (tKind > 8.5 && tKind < 9.5) tCol = mix(tCol, vec3(0.85, 0.93, 1.0), tRim * 0.5 * step(0.6, tnoise(tP * 40.0))); // frost cracks
 else if (tKind > 6.5 && tKind < 7.5) tCol = mix(tCol, tCol * 1.2 + 0.03, tRim * 0.6);             // rock dust
 else if (tKind > 5.5 && tKind < 6.5) { }                                                           // water: ripples above
 else if ((tKind > 4.5 && tKind < 5.5) || tWet > 0.6) { tCol = mix(tCol, tc2 * 0.4, tRim); tRough = mix(tRough, 0.15, tRim); } // squelched mud
-else tCol = mix(tCol, tCol * 0.72, tRim);                                                          // pressed earth / sand
+else tCol = mix(tCol, tCol * 0.8, tRim);                                                           // pressed earth / sand
 float tVeg = step(1.5, tKind) * step(tKind, 4.5);
 tCol = mix(tCol, tCol * 0.82, tOcc * tVeg * (1.0 - smoothstep(0.22, 0.46, length(tL))) * 0.6);        // trampled vegetation
 if (tType > 1.5 && tType < 2.5) tCol = mix(tCol, tCol * 1.12 + 0.02, tOcc * (1.0 - smoothstep(0.06, 0.14, abs(tHead(tL, tYaw).x))) * 0.5); // gallop path
@@ -147,9 +213,26 @@ float tSc = smoothstep(0.25, 0.55, tfbm(tP * 4.0 + 17.0)) * tDmg;              /
 tCol = mix(tCol, vec3(0.045, 0.032, 0.022), tSc * 0.85);
 tCol += vec3(0.9, 0.3, 0.05) * pow(tnoise(tP * 22.0 + uTime * 0.25), 6.0) * tSc;   // glowing embers
 tRough = mix(tRough, 1.0, tSc);
+tH += tChurn * (tnoise(tP * 30.0) - 0.5) * 0.008;                              // clods of churned earth
+// ---------------- film grade: muted, dusty, warm (the palettes are authored bright) ----------------
+float tLum = dot(tCol, vec3(0.299, 0.587, 0.114));
+tCol = mix(vec3(tLum), tCol, 0.72) * vec3(1.03, 0.98, 0.9);
 // ---------------- readability: chess checker tone and square borders ----------------
-tCol *= mod(tSq.x + tSq.y, 2.0) > 0.5 ? 0.68 : 1.06;
-tCol *= mix(1.0, 0.5, smoothstep(0.468, 0.5, max(abs(tL.x), abs(tL.y))));
+// (the blocks' own edges now separate the squares, so the checker tone is gentler)
+tCol *= mod(tSq.x + tSq.y, 2.0) > 0.5 ? 0.8 : 1.04;
+tCol *= mix(1.0, 0.72, smoothstep(0.46, 0.492, max(abs(tL.x), abs(tL.y))));
+// ---------------- block walls: cut soil with strata, the land's own colour as a sod band at the top ----------------
+if (vWall > 0.5) {
+  float tDown = vWall - 1.0;                                                                     // 0 at the top edge, 1 at the bed
+  float tBand = sin(vTP.y * 150.0 + tnoise(vec2(tP.x + tP.y, vTP.y) * 12.0) * 2.5) * 0.5 + 0.5;
+  vec3 tSoil = mix(tc2 * 0.55 + vec3(0.06, 0.04, 0.02), vec3(0.2, 0.14, 0.09), 0.6);
+  vec3 tWallC = mix(tSoil * 1.1, tSoil * 0.7, tBand * 0.6) * (0.85 + 0.3 * tnoise(vec2(tP.x + tP.y, vTP.y) * 45.0));
+  tWallC *= 1.0 - 0.45 * smoothstep(-0.06, -0.12, vTP.y);                                       // darker toward the bed
+  if (tKind > 5.5 && tKind < 6.5) tWallC = mix(tc2 * 0.45, vec3(0.12, 0.1, 0.07), smoothstep(-0.08, -0.12, vTP.y));
+  float tSod = (1.0 - smoothstep(0.06, 0.14, tDown + 0.04 * tnoise(tP * 60.0))) * step(tKind, 5.5 + step(6.5, tKind) * 9.0);
+  tCol = mix(tWallC, tCol * 0.8, tSod); tRough = mix(0.95, tRough, tSod); tMetal = 0.0;
+  tH = tBand * 0.002 + tnoise(vec2(tP.x + tP.y, vTP.y) * 45.0) * 0.002;
+}
 diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
 `;
 
@@ -184,24 +267,99 @@ diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
       Object.assign(this.uniforms, { tState: { value: this.tState }, tAux: { value: this.tAux }, tTrail: { value: this.tTrail }, tPal: { value: this.tPal } });
     }
 
+    // 64 square blocks of earth: a relief top (NSEG x NSEG quads) and four soil walls down to the bed
+    buildHeights() {
+      const H = this.hgt = new Float32Array(64 * NV * NV);
+      for (let i = 0; i < 64; i++) {
+        const t = Reg.get(this.baseIds[i]), c = center(i), o = i * NV * NV;
+        for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) {
+          const u = -TILE + 2 * TILE * ix / NSEG, v = -TILE + 2 * TILE * iz / NSEG;
+          H[o + iz * NV + ix] = tileHeight(t, c.x + u, c.z + v, u, v);
+        }
+      }
+    }
+    // bilinear height of the tile surface (0 off the board)
+    heightAt(x, z) {
+      const i = sqAt(x, z); if (i < 0) return 0;
+      const c = center(i), s = NSEG / (2 * TILE);
+      const gx = (Math.max(-TILE, Math.min(TILE, x - c.x)) + TILE) * s, gz = (Math.max(-TILE, Math.min(TILE, z - c.z)) + TILE) * s;
+      const ix = Math.min(NSEG - 1, Math.floor(gx)), iz = Math.min(NSEG - 1, Math.floor(gz)), fx = gx - ix, fz = gz - iz;
+      const H = this.hgt, o = i * NV * NV + iz * NV + ix;
+      const a = H[o], b = H[o + 1], d = H[o + NV], e = H[o + NV + 1];
+      return a + (b - a) * fx + (d - a) * fz + (a - b - d + e) * fx * fz;
+    }
+    // highest point of a square inside radius r of its centre (markers sit above the relief)
+    peakAt(i, r) {
+      const c = center(i); let m = -1;
+      for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; for (const rr of [0, r * 0.5, r]) m = Math.max(m, this.heightAt(c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr)); }
+      return m;
+    }
+    // draped copy of one tile top, in tile-local x/z, lifted by `lift` (square highlights follow the ground)
+    tileTop(i, lift) {
+      const g = new T.PlaneGeometry(2 * TILE, 2 * TILE, NSEG, NSEG); g.rotateX(-Math.PI / 2);
+      const p = g.attributes.position, o = i * NV * NV;
+      for (let k = 0; k < p.count; k++) {
+        const ix = Math.round((p.getX(k) + TILE) / (2 * TILE) * NSEG), iz = Math.round((p.getZ(k) + TILE) / (2 * TILE) * NSEG);
+        p.setY(k, this.hgt[o + iz * NV + ix] + (lift || 0));
+      }
+      g.computeVertexNormals(); return g;
+    }
+    tileGeometry() {
+      const pos = [], wall = [], idx = [];
+      const vtx = (x, y, z, w) => { pos.push(x, y, z); wall.push(w); return pos.length / 3 - 1; };
+      for (let i = 0; i < 64; i++) {
+        const c = center(i), o = i * NV * NV, H = this.hgt, base = pos.length / 3;
+        for (let iz = 0; iz < NV; iz++) for (let ix = 0; ix < NV; ix++) vtx(c.x - TILE + 2 * TILE * ix / NSEG, H[o + iz * NV + ix], c.z - TILE + 2 * TILE * iz / NSEG, 0);
+        for (let iz = 0; iz < NSEG; iz++) for (let ix = 0; ix < NSEG; ix++) {
+          const a = base + iz * NV + ix, b = a + 1, d = a + NV, e = d + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+        // walls: edge loop of the top, walked so the faces point outwards
+        const edges = [
+          k => [k, 0], k => [NSEG, k], k => [NSEG - k, NSEG], k => [0, NSEG - k]
+        ];
+        edges.forEach(f => {
+          const w0 = pos.length / 3;
+          for (let k = 0; k <= NSEG; k++) {
+            const [ix, iz] = f(k), x = c.x - TILE + 2 * TILE * ix / NSEG, z = c.z - TILE + 2 * TILE * iz / NSEG;
+            vtx(x, H[o + iz * NV + ix], z, 1); vtx(x, BED, z, 2);
+          }
+          for (let k = 0; k < NSEG; k++) { const t0 = w0 + k * 2, b0 = t0 + 1, t1 = t0 + 2, b1 = t0 + 3; idx.push(t0, t1, b0, b0, t1, b1); }
+        });
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('aWall', new T.Float32BufferAttribute(wall, 1));
+      g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+      return g;
+    }
+
     buildSurface() {
-      const geo = new T.PlaneGeometry(8, 8, 1, 1); geo.rotateX(-Math.PI / 2);
+      this.buildHeights();
+      root.Ground.at = (x, z) => this.heightAt(x, z);
+      const geo = this.tileGeometry();
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.6 });
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, this.uniforms);
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vTP;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          .replace('#include <common>', '#include <common>\nvarying vec3 vTP; attribute float aWall; varying float vWall;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWall = aWall;');
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', '#include <common>\n' + FRAG_HEAD)
           .replace('#include <map_fragment>', FRAG_MAIN)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = tRough;')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = tBump(-vViewPosition, normal, tH * 2.5);')
           .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = tMetal;');
       };
-      mat.customProgramCacheKey = () => 'chaturanga-terrain-v1';
+      mat.customProgramCacheKey = () => 'chaturanga-terrain-v3';
+      mat.extensions = { derivatives: true };
       const m = this.surface = new T.Mesh(geo, mat);
-      m.position.y = 0.003; m.receiveShadow = true; m.renderOrder = 1; m.name = 'terrain-surface';
+      m.receiveShadow = true; m.castShadow = true; m.renderOrder = 1; m.name = 'terrain-surface';
       this.group.add(m);
+      // dark earth bed seen in the narrow joints between the blocks
+      const bed = new T.Mesh(new T.PlaneGeometry(8, 8), new T.MeshStandardMaterial({ color: 0x1c130c, roughness: 1, metalness: 0 }));
+      bed.rotation.x = -Math.PI / 2; bed.position.y = BED + 0.001; bed.receiveShadow = true; bed.name = 'terrain-bed';
+      this.group.add(bed);
     }
 
     // ---------------------------------------------------------------- instanced vegetation
@@ -279,6 +437,11 @@ diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
           put('debris', j, { x: cl(Math.cos(a) * r), z: cl(Math.sin(a) * r), y: 0.008, rx: (R() - 0.5) * 0.6, ry: R() * TAU, rz: (R() - 0.5) * 0.6, sx: 0.1 + R() * 0.1, sy: 0.02, sz: 0.022, color: new T.Color(j % 3 === 0 ? 0xb8bec6 : j % 3 === 1 ? 0x2a1c10 : 0x6a4a2a) });   // broken spears, shield shards, splintered wood
         }
       }
+      // every prop stands on the relief (trees and rocks sink in a little so slopes never show a gap underneath)
+      Object.keys(SLOTS).forEach(k => this.inst[k].forEach((d, idx) => {
+        if (!d) return; const c = center(Math.floor(idx / SLOTS[k]));
+        d.g = this.heightAt(c.x + d.x, c.z + d.z) - (d.tree || k === 'rock' || k === 'mound' ? 0.012 : 0);
+      }));
       this.dummy = new T.Object3D(); this.char = new T.Color(0x1a120c); this.tmpC = new T.Color();
       this.zero = new T.Matrix4().makeScale(0, 0, 0);
       Object.keys(SLOTS).forEach(k => { const im = this.mesh[k]; for (let j = 0; j < im.count; j++) { const d = this.inst[k][j]; if (d) im.setColorAt(j, d.color); else im.setMatrixAt(j, this.zero); } });
@@ -313,7 +476,7 @@ diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
             const vis = Math.max(0, Math.min(1, (dmg - (j / n) * 0.8) * 3));
             sx *= vis; sy *= vis; sz *= vis;
           }
-          D.position.set(c.x + d.x, y + 0.003, c.z + d.z); D.rotation.set(rx, d.ry, rz); D.scale.set(sx, sy, sz); D.updateMatrix();
+          D.position.set(c.x + d.x, y + 0.003 + d.g, c.z + d.z); D.rotation.set(rx, d.ry, rz); D.scale.set(sx, sy, sz); D.updateMatrix();
           im.setMatrixAt(idx, D.matrix);
           if (k === 'blade' || k === 'canopy' || k === 'cone') { this.tmpC.copy(d.color).lerp(this.char, dmg * 0.7); im.setColorAt(idx, this.tmpC); }
         }
