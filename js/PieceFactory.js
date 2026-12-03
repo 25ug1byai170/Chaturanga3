@@ -349,10 +349,14 @@
       const seed = type.length * 3 + (side === 'white' ? 1 : 2);
       switch (type) {
         case 'pawn': {
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('pawn', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const h = H.build({ P, side, kind: 'foot', style: 'spear', shield: true, scale: sc, seed });
           h.group.scale.setScalar(sc); m.add(h.group); this.h = h; this.solver = (t) => H.solve(h, this.loco, this.act, t, {}); break;
         }
         case 'knight': {
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('knight', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const hz = makeHorse(P, { seed }); const rider = H.build({ P, side, kind: 'rider', style: 'spear', seated: true, shield: true, seed });
           // seat the rider: hips (0.34 * scale above the rig origin) rest on the saddle cloth
           rider.group.scale.setScalar(0.62); rider.group.position.set(0, -0.34 * 0.62 + 0.005, -0.03); hz.parts.saddle.add(rider.group);
@@ -366,6 +370,8 @@
           }; break;
         }
         case 'bishop': {
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('bishop', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const el = makeElephant(P, { side, seed }); el.group.scale.setScalar(sc); m.add(el.group); this.el = el;
           this.solver = (t) => solveElephant(el, this.loco, this.act, t, {}); break;
         }

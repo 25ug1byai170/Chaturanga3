@@ -9,9 +9,9 @@
     king:   { id: 'maharaja',  name: 'Maharaja',  role: 'King',   status: 'approved', module: 'Maharaja', asset: null },
     queen:  { id: 'maharani',  name: 'Maharani',  role: 'Queen',  status: 'approved', module: 'Maharani', asset: null },
     rook:   { id: 'ratha',     name: 'Ratha',     role: 'Rook',   status: 'approved', module: 'Ratha', asset: null },
-    bishop: { id: 'gaja',      name: 'Gaja',      role: 'Bishop', status: 'legacy', module: null, asset: null },
-    knight: { id: 'ashwarohi', name: 'Ashwarohi', role: 'Knight', status: 'legacy', module: null, asset: null },
-    pawn:   { id: 'padati',    name: 'Padati',    role: 'Pawn',   status: 'legacy', module: null, asset: null }
+    bishop: { id: 'gaja',      name: 'Gaja',      role: 'Bishop', status: 'approved', module: 'Gaja', asset: null },
+    knight: { id: 'ashwarohi', name: 'Ashwarohi', role: 'Knight', status: 'approved', module: 'Ashwarohi', asset: null },
+    pawn:   { id: 'padati',    name: 'Padati',    role: 'Pawn',   status: 'approved', module: 'Padati', asset: null }
   };
   const CharacterRegistry = {
     DEF,

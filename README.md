@@ -44,9 +44,11 @@ File and rank letters are carved into the border so every square can be identifi
 | King | **Maharaja** | tiered mukut crown with plume, jewelled kavacha armour, uttariya cape, talwar, royal chhatra parasol |
 | Queen | **Maharani** | warrior queen in sari with pallu and braid, jewelled tiara and maang-tikka, talwar and dhal shield |
 | Rook | **Ratha** | spoked-wheel war chariot pulled by two yoked horses, standing archer with bow and quiver, dhvaja banner |
-| Bishop | **Gaja** | caparisoned war elephant, gilded face plate, capped tusks, ambari (howdah) with canopy, mahout with ankusha |
-| Knight | **Ashwarohi** | armoured, caparisoned war horse with chamfron and bells, mounted spearman with shield |
-| Pawn | **Padati** | turbaned foot soldier, quilted vest, bhala spear, round dhal shield, sheathed sword |
+| Bishop | **Gaja** | caparisoned Asian war elephant, gilded face plate, capped tusks, ambari (howdah) with domed canopy carrying a lamellar-armoured spearman with dhal, mahout with ankusha |
+| Knight | **Ashwarohi** | caparisoned war horse with chamfron, saddle and live reins; lancer in lamellar armour and kirita helmet with dhal shield |
+| Pawn | **Padati** | foot soldier in pagri and angarkha with quilted vest, bhala spear, round dhal shield, sheathed katar |
+
+All six characters are built in code by `js/characters/*.js` (registered in `CharacterRegistry.js`) and each has ten animation states: idle, royal pose, walk, turn, weapon ready, defensive stance, attack, block/impact, check warning and checkmate defeat. Open `inspect.html?char=<king|queen|rook|bishop|knight|pawn>&team=both&anim=showcase` to review any of them.
 
 The two armies share one art direction but use different colours:
 * **Suryavanshi (white):** ivory, saffron and bright gold.

@@ -40,6 +40,14 @@ const ch = process.argv[2] || 'king';
       V('face', 'white', 'Archer (rathi)'), { view: 'face', team: 'white', yaw: 0.8, label: 'Archer, 3/4' }, V('armour', 'white', 'Charioteer + reins'), V('sword', 'white', 'War horse'), V('hands', 'white', 'Wheel'),
       V('face', 'black', 'Archer (rathi)'), { view: 'face', team: 'black', yaw: -0.7, label: 'Archer, 3/4' }, V('armour', 'black', 'Charioteer + reins'), V('sword', 'black', 'War horse'), { view: 'q2', team: 'black', label: 'Rear: banner, quiver' }
     ], 5);
+    else if (ch === 'knight' || ch === 'pawn' || ch === 'bishop') {
+      const Lb = { knight: ['Rider', 'Kavacha + saddle', 'Horse head + tack', 'Hands: reins, lance'],
+        pawn: ['Face', 'Quilted vest', 'Spear + dhal', 'Hands'], bishop: ['Mahout', 'Howdah', 'Head, tusks, trunk', 'Leg + anklets'] }[ch];
+      await sheet(`inspect-${ch}-closeups.png`, [
+        V('face', 'white', Lb[0]), { view: 'face', team: 'white', yaw: 0.9, label: Lb[0] + ', 3/4' }, V('armour', 'white', Lb[1]), V('sword', 'white', Lb[2]), V('hands', 'white', Lb[3]),
+        V('face', 'black', Lb[0]), { view: 'face', team: 'black', yaw: -0.9, label: Lb[0] + ', 3/4' }, V('armour', 'black', Lb[1]), V('sword', 'black', Lb[2]), { view: 'q2', team: 'black', label: 'Rear 3/4' }
+      ], 5);
+    }
     else await sheet(`inspect-${ch}-closeups.png`, [
       V('face', 'white', 'Face'), { view: 'face', team: 'white', yaw: 0.9, label: 'Face, 3/4' }, V('armour', 'white', 'Armour'), V('sword', 'white', 'Sword + scabbard'), V('hands', 'white', 'Hands'),
       V('face', 'black', 'Face'), { view: 'face', team: 'black', yaw: -0.9, label: 'Face, 3/4' }, V('armour', 'black', 'Armour'), V('sword', 'black', 'Sword + scabbard'), { view: 'armour', team: 'black', yaw: 2.6, label: 'Back plate, cape' }
@@ -49,6 +57,21 @@ const ch = process.argv[2] || 'king';
       P('Idle', {}), P('Salute', { royal: 1 }), P('Gallop (gather)', {}, { amp: 1, phase: 0.3, dist: 0.4 }, 'left'), P('Gallop (extend)', {}, { amp: 1, phase: 1.2, dist: 0.9 }, 'left'), P('Nock: reach to quiver', { draw: 0.3 }),
       P('Arrow nocked', { draw: 1 }), P('Defensive stance', { guard: 1 }), P('Full draw', { windup: 1 }, {}, 'right'), P('Loose + charge', { windup: 1, strike: 1 }, {}, 'right'), P('Horses rear', { rear: 1 }, {}, 'left'),
       P('Impact', { hit: 1 }), P('Check alert', { alert: 1, hit: 0.2 }), P('Defeat: wheel breaks', { defeat: 0.35 }), P('Defeat: crashed', { defeat: 1 }), P('Victory', { victory: 1, rear: 0.9, draw: 1 }, {}, 'front')
+    ], 5);
+    else if (ch === 'knight') await sheet(`inspect-${ch}-poses.png`, [
+      P('Idle', {}), P('Presents the lance', { royal: 1 }), P('Walk', {}, { amp: 0.3, phase: 0.6 }, 'left'), P('Gallop', {}, { amp: 1, phase: 0.5 }, 'left'), P('Lower lance', { draw: 0.5 }),
+      P('Lance ready', { draw: 1 }), P('Shield up', { draw: 1, guard: 1 }), P('Rear, lance raised', { draw: 1, windup: 1 }, {}, 'left'), P('Charge: couched lance', { draw: 1, windup: 1, strike: 1 }, { amp: 1, phase: 1.1 }, 'left'), P('Block', { guard: 1, hit: 0.4 }),
+      P('Impact', { hit: 1 }), P('Check alert', { alert: 1, hit: 0.2 }), P('Defeat: stumbles', { defeat: 0.35 }), P('Defeat: horse down', { defeat: 1 }), P('Victory', { victory: 1 }, {}, 'left')
+    ], 5);
+    else if (ch === 'bishop') await sheet(`inspect-${ch}-poses.png`, [
+      P('Idle', {}), P('Trunk salute', { royal: 1 }), P('Amble (1)', {}, { amp: 0.8, phase: 0.4 }, 'left'), P('Amble (2)', {}, { amp: 0.8, phase: 1.5 }, 'left'), P('Spearman ready', { draw: 1 }),
+      P('Tusks lowered', { draw: 1, guard: 1 }), P('Rears', { draw: 1, windup: 1 }, {}, 'left'), P('Stamp + thrust', { draw: 1, windup: 1, strike: 0.6 }, {}, 'left'), P('Trunk sweep', { swat: 0.25 }, {}, 'front'), P('Impact', { hit: 1 }),
+      P('Check alert', { alert: 1, hit: 0.2 }), P('Victory trumpet', { victory: 1 }, {}, 'left'), P('Defeat: front knees', { defeat: 0.4 }, {}, 'left'), P('Defeat: down', { defeat: 1 }, {}, 'left'), P('Defeat (front)', { defeat: 1 }, {}, 'front')
+    ], 5);
+    else if (ch === 'pawn') await sheet(`inspect-${ch}-poses.png`, [
+      P('Idle', {}), P('Attention', { royal: 1 }), P('March (contact)', {}, { amp: 0.8, phase: 1.57 }, 'left'), P('March (passing)', {}, { amp: 0.8, phase: 0 }, 'left'), P('Level spear', { draw: 0.5 }),
+      P('Spear levelled', { draw: 1 }), P('Shield wall', { draw: 1, guard: 1 }), P('Spear drawn back', { draw: 1, windup: 1 }, {}, 'right'), P('Lunging thrust', { draw: 1, windup: 1, strike: 1 }, {}, 'right'), P('Shield block', { guard: 1, hit: 0.4 }),
+      P('Impact', { hit: 1 }), P('Check alert', { alert: 1, hit: 0.2 }), P('Defeat: kneel', { defeat: 0.6 }), P('Defeat: head bowed', { defeat: 1 }), P('Victory', { victory: 1 }, {}, 'front')
     ], 5);
     else if (ch === 'queen') await sheet(`inspect-${ch}-poses.png`, [
       P('Idle', {}), P('Royal stance', { royal: 1 }), P('Walk (contact)', {}, { amp: 0.8, phase: 1.57 }, 'left'), P('Walk (passing)', {}, { amp: 0.8, phase: 0 }, 'left'), P('Draw: reach', { draw: 0.3 }),

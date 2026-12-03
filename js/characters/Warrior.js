@@ -21,7 +21,9 @@
   let peacock = null;
   function build(M, P, o) {
     o = o || {};
-    const archer = (o.kind || 'archer') === 'archer';
+    const kind = o.kind || 'archer';
+    // 'archer' and 'cavalry' wear the lamellar kavacha and kirita helmet; 'charioteer' and 'foot' the angarkha and pagri
+    const archer = kind === 'archer' || kind === 'cavalry', bowman = kind === 'archer', foot = kind === 'foot';
     const S = { skirt: withRepeat(M.fabricBorder, 3, 1), sleeve: withRepeat(M.fabric, 1.5, 1), coat: withRepeat(M.fabric, 2, 1.4), lam: withRepeat(M.lamellar, 2.5, 1.6) };
     const G = new T.Group(); G.name = 'Warrior-' + (archer ? 'archer' : 'charioteer');
     const body = joint(G, 0, 0, 0, 'body'), J = {};
@@ -29,9 +31,9 @@
     const zs = 0.86;
 
     // --- jama skirt, belt, sash ---
-    const skirtG = lathe([[0.15, -0.2], [0.138, -0.15], [0.116, -0.07], [0.097, 0.0], [0.087, 0.05], [0.084, 0.075]], 32, { zScale: 0.95 });
+    const skirtG = lathe([[0.152, -0.2], [0.142, -0.15], [0.124, -0.07], [0.109, 0.0], [0.093, 0.05], [0.086, 0.075]], 32, { zScale: 0.95 });
     displace(skirtG, v => { const a = Math.atan2(v.z, v.x), k = sstep(0.0, -0.2, v.y), f = 1 + 0.035 * Math.sin(a * 18) * k; v.x *= f; v.z *= f; });
-    add(J.pelvis, skirtG, S.skirt);
+    const skirt = add(J.pelvis, skirtG, S.skirt);
     add(J.pelvis, lathe([[0.091, 0.04], [0.095, 0.05], [0.095, 0.075], [0.091, 0.085]], 32, { zScale: zs, smooth: false }), M.gold);
     add(J.pelvis, plate(0.04, 0.03, 0.005, 0.01), M.goldPlain, 0, 0.062, 0.095 * zs + 0.003);
 
@@ -66,6 +68,8 @@
     if (archer) {
       add(J.chest, new T.CircleGeometry(0.036, 24), M.insignia, 0, 0.03, 0.086, -0.08, 0, 0);
       add(J.chest, torus(0.037, 0.0035, 5, 28), M.gold, 0, 0.03, 0.085, -0.08, 0, 0);
+    }
+    if (bowman) {
       // quiver on the back, mouth over the right shoulder
       const qv = J.quiver = joint(J.chest, -0.04, 0.0, -0.09); qv.rotation.set(-0.15, 0, 0.35);
       add(qv, lathe([[0.022, -0.17], [0.026, -0.12], [0.028, 0.05], [0.03, 0.1], [0.031, 0.12]], 14), M.leather);
@@ -75,9 +79,21 @@
         add(qv, new T.BoxGeometry(0.0015, 0.03, 0.012), M.feather, x, 0.17 + (i % 2) * 0.006, z, 0, i, 0);
       });
       add(J.chest, tube([[-0.085, 0.13, 0.03], [-0.02, 0.06, 0.088], [0.06, -0.06, 0.082], [0.09, -0.12, 0.04]], 0.006, { flat: 0.35, tubular: 12, radial: 5 }), M.leather);
+    } else if (archer) {
+      // cavalry: gilded scarf knotted at the throat
+      add(J.chest, tube([[-0.06, 0.15, 0.03], [0, 0.135, 0.075], [0.06, 0.15, 0.03]], 0.009, { flat: 0.4, tubular: 12, radial: 5 }), M.fabric2);
+      add(J.chest, sphere(0.011, 8, 6), M.fabric2, 0, 0.128, 0.078);
     } else {
+      if (foot) {
+        // quilted vest: stitched bands over the angarkha, katar dagger in the sash
+        [[-0.09, 0.093], [-0.04, 0.098], [0.01, 0.104], [0.06, 0.109]].forEach(([y, r]) => add(J.chest, tube(ellipse(r, r * 0.74, y, 28), 0.0028, { closed: true, tubular: 36, radial: 4 }), M.fabric2));
+        const kt = joint(J.pelvis, 0.05, 0.07, 0.082); kt.rotation.set(0.1, 0, -0.5);
+        add(kt, new T.BoxGeometry(0.022, 0.03, 0.008), M.goldPlain);
+        add(kt, new T.ConeGeometry(0.012, 0.06, 4).translate(0, -0.045, 0), M.leather, 0, 0, 0, 0, PI / 4, 0, 1, 1, 0.45);
+        add(kt, sphere(0.005, 6, 4), M.goldPlain, 0, -0.075, 0);
+      }
       add(J.chest, tube([[0.085, 0.13, 0.03], [0.02, 0.06, 0.088], [-0.06, -0.06, 0.082], [-0.09, -0.12, 0.04]], 0.008, { flat: 0.3, tubular: 12, radial: 5 }), M.fabric2);
-      add(J.chest, beads([[-0.05, 0.14, 0.05], [0, 0.11, 0.085], [0.05, 0.14, 0.05]], 0.0035, 15), M.pearl);
+      if (!foot) add(J.chest, beads([[-0.05, 0.14, 0.05], [0, 0.11, 0.085], [0.05, 0.14, 0.05]], 0.0035, 15), M.pearl);
     }
 
     // --- arms ---
@@ -101,13 +117,18 @@
     J.neck = joint(J.chest, 0, 0.165, -0.004, 'neck');
     add(J.neck, lathe([[0.036, -0.012], [0.034, 0.016], [0.034, 0.042]], 16, { zScale: 0.95 }), M.skin);
     J.head = joint(J.neck, 0, 0.038, 0.006, 'head');
-    buildHead(J, M, P, archer);
+    buildHead(J, M, P, archer, foot);
 
     // ---------------------------------------------------------------- posing API
     const tmp = { s: V3(0, 0, 0), b: V3(0, 0, 0) };
     function setBody(ang, pelvisPos) {
       KEYS.forEach(k => { const a = (ang && ang[k]) || ZERO; J[k].rotation.set(a[0], a[1], a[2]); });
       const p = pelvisPos || [0, 0.5, 0]; J.pelvis.position.set(p[0], p[1], p[2]);
+      // the jama flares over a raised thigh instead of letting it poke through
+      const fR = Math.max(0, -J.hipR.rotation.x), fL = Math.max(0, -J.hipL.rotation.x), bk = Math.max(0, J.hipR.rotation.x, J.hipL.rotation.x);
+      const fl = Math.min(1.2, Math.max(fR, fL));
+      skirt.scale.set(1 + 0.12 * fl, 1 - 0.1 * fl, 1 + 0.45 * fl + 0.25 * bk);
+      skirt.position.z = 0.03 * fl - 0.015 * bk;
       G.updateMatrixWorld(true);
     }
     // H = { p, f, d, c, pole } in body space: p grip point, f hand +z (thumb side), d finger direction, c curl
@@ -128,7 +149,7 @@
   }
 
   // ---------------------------------------------------------------- head
-  function buildHead(J, M, P, archer) {
+  function buildHead(J, M, P, archer, foot) {
     const H = J.head, hc = V3(0, 0.055, 0.006), Sx = 0.046, Sy = 0.064, Sz = 0.055;
     const skull = new T.SphereGeometry(1, 28, 20);
     displace(skull, v => {
@@ -183,6 +204,11 @@
       add(tb, lathe([[0.061, 0], [0.066, 0.025], [0.067, 0.05], [0.062, 0.072], [0.048, 0.088], [0.025, 0.098], [0, 0.1]], 24, { xScale: 0.87 }), M.turban);
       [[0.064, 0.014, 0.18, 'turban'], [0.066, 0.036, -0.18, 'turban2'], [0.061, 0.058, 0.16, 'turban']].forEach(([r, y, tz, m]) => add(tb, torus(r, 0.009, 6, 28), M[m], 0, y, 0, PI / 2, 0, tz, 0.87, 1, 1));
       add(tb, sphere(0.008, 10, 8), M.jewel, 0, 0.036, 0.075);
+      if (foot) {
+        // tail of the pagri falling behind the neck
+        add(tb, tube([[0.02, 0.03, -0.06], [0.03, -0.02, -0.075], [0.035, -0.09, -0.07]], [0.014, 0.01], { flat: 0.75, tubular: 10, radial: 6 }), M.turban2);
+        return;
+      }
       if (!peacock) peacock = { vane: K.std({ color: 0x1f7a6e, roughness: 0.3, metalness: 0.45, side: T.DoubleSide }), eye: K.std({ color: 0x0c2a78, roughness: 0.25, metalness: 0.5, side: T.DoubleSide }) };
       const pf = joint(tb, 0.01, 0.07, 0.055); pf.rotation.set(-0.35, 0, -0.15);
       add(pf, tube([[0, 0, 0], [0, 0.05, -0.008], [0, 0.11, -0.03]], 0.0013, { tubular: 6, radial: 4 }), M.goldPlain);
@@ -191,6 +217,37 @@
     }
   }
 
+  // ---------------------------------------------------------------- weapons
+  let shaftMat = null;
+  // bhala spear in the grip frame: shaft along +z, grip at the origin, `butt` of shaft behind the hand
+  function spear(M, P, len, butt) {
+    if (!shaftMat) shaftMat = K.std({ color: 0x7a5232, roughness: 0.55, metalness: 0 });
+    const g = new T.Group(), L = len - butt;
+    add(g, new T.CylinderGeometry(0.0065, 0.0075, len, 7).rotateX(PI / 2).translate(0, 0, (L - butt) / 2), shaftMat);
+    [[-butt + 0.02, 0.009, 0.03], [-0.07, 0.0085, 0.012], [0.07, 0.0085, 0.012], [L - 0.02, 0.009, 0.035]].forEach(([z, r, h]) =>
+      add(g, new T.CylinderGeometry(r, r, h, 8).rotateX(PI / 2), M.gold, 0, 0, z));
+    add(g, new T.ConeGeometry(0.008, 0.05, 6).rotateX(-PI / 2), M.steel, 0, 0, -butt - 0.02);
+    // leaf blade with a midrib, gold socket and red tassel
+    const blade = lathe([[0.0001, 0], [0.012, 0.03], [0.02, 0.07], [0.017, 0.11], [0.0001, 0.17]], 12, { zScale: 0.22 });
+    blade.rotateX(PI / 2); add(g, blade, M.steel, 0, 0, L);
+    add(g, new T.CylinderGeometry(0.0022, 0.0022, 0.15, 4).rotateX(PI / 2), M.steel, 0, 0, L + 0.08, 0, 0, 0, 1, 2.6, 1);
+    add(g, lathe([[0.006, -0.03], [0.011, 0.0], [0.009, 0.01]], 10).rotateX(PI / 2), M.gold, 0, 0, L);
+    add(g, lathe([[0.004, 0.0], [0.016, -0.03], [0.02, -0.07], [0.0001, -0.075]], 10).rotateX(PI / 2), M.velvet, 0, 0, L - 0.035);
+    return g;
+  }
+  // dhal: convex hide shield, face along +z, gold rim, four bosses, house emblem; origin at the hand grip behind it
+  function dhal(M, r) {
+    const g = new T.Group(), prof = [];
+    for (let i = 0; i <= 8; i++) { const u = i / 8; prof.push([Math.max(0.0001, r * (1 - u)), 0.035 + 0.045 * Math.sqrt(1 - Math.pow(1 - u, 2)) - 0.01 * (1 - u)]); }
+    const face = lathe(prof, 36); face.rotateX(PI / 2); add(g, face, M.armour);
+    add(g, torus(r, 0.007, 6, 40), M.gold, 0, 0, 0.026);
+    for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; add(g, sphere(0.014, 10, 8), M.goldPlain, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, 0.072, 0, 0, 0, 1, 1, 0.6); }
+    add(g, new T.CircleGeometry(r * 0.22, 24), M.insignia, 0, 0, 0.081);
+    add(g, torus(r * 0.23, 0.003, 5, 24), M.gold, 0, 0, 0.081);
+    add(g, torus(r * 0.75, 0.0025, 5, 36), M.gold, 0, 0, 0.065);
+    return g;
+  }
+
   root.Characters = root.Characters || {};
-  root.Characters.Warrior = { build, zeroAng, ARM_A, ARM_B };
+  root.Characters.Warrior = { build, zeroAng, spear, dhal, ARM_A, ARM_B };
 })(window);
