@@ -98,10 +98,10 @@
       this.ui.renderHistory([]); this.ui.renderFallen(this.engine.captured); this.ui.setTurn(this.engine.turn, this.engine.status()); this.ui.setBusy(false);
       this.board.setIndicators({});
       this.cam.lock = false; this.cam.mode = 'strategic';
-      if (intro) {  // opening fly-over: low and close behind the Suryavanshi ranks, rising to the strategic view
+      if (intro) {  // opening fly-over: from just above the heads of the Suryavanshi rear ranks, looking past their spears, rising to the strategic view
         this.cam.preset('white');
         this.cam.setShot((dt, out) => { this.cam.strategicPose(out); return out; }, 0.001, 'strategic');
-        const from = { p: new T.Vector3(-6, 1.2, 10.5), t: new T.Vector3(0, 0.6, 2) };
+        const from = { p: new T.Vector3(-5, 1.9, 11.3), t: new T.Vector3(0, 0.6, 2) };
         this.cam.cur.pos.copy(from.p); this.cam.cur.target.copy(from.t); this.cam.cur.fov = 46;
         this.cam.toStrategic(3.2);
         this.cam.from.pos.copy(from.p); this.cam.from.target.copy(from.t); this.cam.from.fov = 46;

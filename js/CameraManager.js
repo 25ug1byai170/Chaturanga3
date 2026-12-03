@@ -171,6 +171,15 @@
 
     kick(amount) { this.shake = Math.max(this.shake, amount); }
 
+    // The massed ranks stand behind each back rank (Environment: |z| >= 7.3, |x| <= ~9.6, spears ~1.3 high).
+    // Cinematic shots (tracking, combat, focus) are held in front of the first row so close-ups near the board
+    // edge never sit inside the soldiers. The limit relaxes smoothly with height and with distance to the side,
+    // so the clamped position stays continuous. The user-driven strategic orbit is not clamped.
+    keepOut(p) {
+      const lim = 6.7 + Math.max(0, p.y - 2.0) * 4 + Math.max(0, Math.abs(p.x) - 10.5) * 6;
+      if (Math.abs(p.z) > lim) p.z = Math.sign(p.z) * lim;
+    }
+
     update(dt, t) {
       // damp orbit goal -> orbit (always, so strategic pose stays valid)
       const o = this.orbit, g = this.orbitGoal;
@@ -178,6 +187,7 @@
       o.theta += dth * (1 - Math.exp(-6 * dt)); o.phi = damp(o.phi, g.phi, 6, dt); o.radius = damp(o.radius, g.radius, 6, dt);
       // evaluate current shot
       const want = this.shot(dt, this._tmp);
+      if (this.mode !== 'strategic') this.keepOut(want.pos);       // cinematic shots stay in front of the ranks
       this.blend.t = Math.min(1, this.blend.t + dt / this.blend.dur);
       const k = Ease.inOutSine(this.blend.t);
       this.cur.pos.lerpVectors(this.from.pos, want.pos, k);
