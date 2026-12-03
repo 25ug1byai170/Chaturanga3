@@ -331,7 +331,7 @@
     };
     const labels = { royal: 'Trunk raised in salute', walk: 'Amble', draw: 'Spearman ready', guard: 'Tusks lowered', attack: 'Rear and stamp',
       block: 'Brace', defeat: 'Defeat: kneels and falls' };
-    return { group: G, solve, ownsBody: true, height: (BY + 0.53 + POST + 0.48) * GS, joints: J, palette: P, views, labels };
+    return { group: G, solve, ownsBody: true, height: (BY + 0.53 + POST + 0.48) * GS, frame: 1.12, joints: J, palette: P, views, labels };
   }
 
   root.Characters = root.Characters || {};

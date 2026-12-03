@@ -126,7 +126,10 @@
       }
       const [off, tgt, fov] = VIEWS[this.view];
       const base = both && !['face', 'armour', 'sword', 'hands'].includes(this.view) ? new T.Vector3(0, 0, 0) : r.root.position.clone().setY(0);
-      const scale = (both && base.x === 0 ? 1.55 : 1) * this.zoom;
+      // tall characters (e.g. the Gaja's canopy) may ask the full-body views to pull back a little
+      const closeup = ['face', 'armour', 'sword', 'hands'].includes(this.view);
+      const frame = !closeup && r.character && r.character.frame || 1;
+      const scale = (both && base.x === 0 ? 1.55 : 1) * this.zoom * frame;
       const o = new T.Vector3(off[0], off[1], off[2]).multiplyScalar(scale);
       o.applyAxisAngle(new T.Vector3(0, 1, 0), this.yaw);
       // close-ups were framed on the Maharaja (1.16); scale their target height to the character shown
