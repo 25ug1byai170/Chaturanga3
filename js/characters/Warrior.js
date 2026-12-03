@@ -22,6 +22,8 @@
   function build(M, P, o) {
     o = o || {};
     const kind = o.kind || 'archer';
+    // o.lod < 1 lowers curved-surface segment counts (Ratha crew, seen small and half hidden by the car)
+    const q = o.lod || 1, n = v => Math.max(5, Math.round(v * q));
     // 'archer' and 'cavalry' wear the lamellar kavacha and kirita helmet; 'charioteer' and 'foot' the angarkha and pagri
     const archer = kind === 'archer' || kind === 'cavalry', bowman = kind === 'archer', foot = kind === 'foot';
     const S = { skirt: withRepeat(M.fabricBorder, 3, 1), sleeve: withRepeat(M.fabric, 1.5, 1), coat: withRepeat(M.fabric, 2, 1.4), lam: withRepeat(M.lamellar, 2.5, 1.6) };
@@ -31,20 +33,20 @@
     const zs = 0.86;
 
     // --- jama skirt, belt, sash ---
-    const skirtG = lathe([[0.152, -0.2], [0.142, -0.15], [0.124, -0.07], [0.109, 0.0], [0.093, 0.05], [0.086, 0.075]], 32, { zScale: 0.95 });
+    const skirtG = lathe([[0.152, -0.2], [0.142, -0.15], [0.124, -0.07], [0.109, 0.0], [0.093, 0.05], [0.086, 0.075]], n(32), { zScale: 0.95 });
     displace(skirtG, v => { const a = Math.atan2(v.z, v.x), k = sstep(0.0, -0.2, v.y), f = 1 + 0.035 * Math.sin(a * 18) * k; v.x *= f; v.z *= f; });
     const skirt = add(J.pelvis, skirtG, S.skirt);
-    add(J.pelvis, lathe([[0.091, 0.04], [0.095, 0.05], [0.095, 0.075], [0.091, 0.085]], 32, { zScale: zs, smooth: false }), M.gold);
+    add(J.pelvis, lathe([[0.091, 0.04], [0.095, 0.05], [0.095, 0.075], [0.091, 0.085]], n(32), { zScale: zs, smooth: false }), M.gold);
     add(J.pelvis, plate(0.04, 0.03, 0.005, 0.01), M.goldPlain, 0, 0.062, 0.095 * zs + 0.003);
 
     // --- legs ---
     [-1, 1].forEach(s => {
       const key = s < 0 ? 'R' : 'L';
       const hip = J['hip' + key] = joint(J.pelvis, s * 0.055, -0.02, 0);
-      add(hip, lathe([[0.05, 0.02], [0.052, -0.03], [0.046, -0.1], [0.038, -0.17], [0.033, -0.225]], 16), M.trousers);
+      add(hip, lathe([[0.05, 0.02], [0.052, -0.03], [0.046, -0.1], [0.038, -0.17], [0.033, -0.225]], n(16)), M.trousers);
       const knee = J['knee' + key] = joint(hip, 0, -0.225, 0);
-      add(knee, sphere(0.034, 12, 8), M.trousers);
-      add(knee, lathe([[0.035, -0.01], [0.037, -0.05], [0.033, -0.1], [0.027, -0.16], [0.025, -0.2]], 16), archer ? M.armour : M.fabric2);
+      add(knee, sphere(0.034, n(12), n(8)), M.trousers);
+      add(knee, lathe([[0.035, -0.01], [0.037, -0.05], [0.033, -0.1], [0.027, -0.16], [0.025, -0.2]], n(16)), archer ? M.armour : M.fabric2);
       add(knee, torus(0.036, 0.002, 5, 20), M.gold, 0, -0.02, 0, PI / 2, 0, 0);
       add(knee, torus(0.0255, 0.002, 5, 20), M.gold, 0, -0.195, 0, PI / 2, 0, 0);
       if (!archer) [-0.07, -0.12].forEach(y => add(knee, torus(0.033 - (y + 0.07) * 0.1, 0.0022, 5, 18), M.leather, 0, y, 0, PI / 2, 0, 0));
@@ -61,10 +63,10 @@
     // --- torso ---
     J.spine = joint(J.pelvis, 0, 0.07, 0, 'spine');
     J.chest = joint(J.spine, 0, 0.1, 0, 'chest');
-    const cuir = lathe([[0.088, -0.135], [0.092, -0.09], [0.098, -0.03], [0.106, 0.04], [0.11, 0.09], [0.102, 0.128], [0.08, 0.152], [0.05, 0.166]], 36, { zScale: 0.74 });
+    const cuir = lathe([[0.088, -0.135], [0.092, -0.09], [0.098, -0.03], [0.106, 0.04], [0.11, 0.09], [0.102, 0.128], [0.08, 0.152], [0.05, 0.166]], n(36), { zScale: 0.74 });
     add(J.chest, cuir, archer ? S.lam : S.coat);
-    add(J.chest, tube(ellipse(0.089, 0.089 * 0.74, -0.135, 32), 0.003, { closed: true, tubular: 40, radial: 5 }), M.gold);
-    add(J.chest, lathe([[0.074, 0.128], [0.064, 0.147], [0.05, 0.162], [0.045, 0.17]], 28, { zScale: 0.8 }), M.gold);
+    add(J.chest, tube(ellipse(0.089, 0.089 * 0.74, -0.135, n(32)), 0.003, { closed: true, tubular: n(40), radial: 5 }), M.gold);
+    add(J.chest, lathe([[0.074, 0.128], [0.064, 0.147], [0.05, 0.162], [0.045, 0.17]], n(28), { zScale: 0.8 }), M.gold);
     if (archer) {
       add(J.chest, new T.CircleGeometry(0.036, 24), M.insignia, 0, 0.03, 0.086, -0.08, 0, 0);
       add(J.chest, torus(0.037, 0.0035, 5, 28), M.gold, 0, 0.03, 0.085, -0.08, 0, 0);
@@ -101,23 +103,23 @@
     [-1, 1].forEach(s => {
       const key = s < 0 ? 'R' : 'L';
       const sh = J['sh' + key] = joint(J.chest, s * 0.118, 0.135, -0.005);
-      add(sh, lathe([[0.036, 0.012], [0.038, -0.02], [0.035, -0.08], [0.03, -0.14], [0.027, -0.185]], 16), S.sleeve);
+      add(sh, lathe([[0.036, 0.012], [0.038, -0.02], [0.035, -0.08], [0.03, -0.14], [0.027, -0.185]], n(16)), S.sleeve);
       if (archer) {
-        add(sh, sphere(0.045, 16, 8, 0, PI * 2, 0, 1.35), M.armour, s * 0.004, 0.0, 0, 0, 0, s * 0.2, 1, 0.75, 0.95);
+        add(sh, sphere(0.045, n(16), n(8), 0, PI * 2, 0, 1.35), M.armour, s * 0.004, 0.0, 0, 0, 0, s * 0.2, 1, 0.75, 0.95);
         add(sh, torus(0.044, 0.0025, 5, 24), M.gold, s * 0.008, -0.007, 0, PI / 2, s * 0.2, 0, 1, 0.95, 1);
       }
       const el = J['el' + key] = joint(sh, 0, -ARM_A, 0);
-      add(el, sphere(0.028, 10, 8), S.sleeve);
-      add(el, lathe([[0.03, -0.01], [0.031, -0.04], [0.028, -0.08], [0.024, -0.13], [0.023, -0.15]], 16), archer ? M.leather : M.skin);
+      add(el, sphere(0.028, n(10), n(8)), S.sleeve);
+      add(el, lathe([[0.03, -0.01], [0.031, -0.04], [0.028, -0.08], [0.024, -0.13], [0.023, -0.15]], n(16)), archer ? M.leather : M.skin);
       add(el, torus(0.024, 0.002, 5, 18), M.gold, 0, -0.145, 0, PI / 2, 0, 0);
       hands[key] = makeHand(el, s, M, ARM_B);
     });
 
     // --- neck, head ---
     J.neck = joint(J.chest, 0, 0.165, -0.004, 'neck');
-    add(J.neck, lathe([[0.036, -0.012], [0.034, 0.016], [0.034, 0.042]], 16, { zScale: 0.95 }), M.skin);
+    add(J.neck, lathe([[0.036, -0.012], [0.034, 0.016], [0.034, 0.042]], n(16), { zScale: 0.95 }), M.skin);
     J.head = joint(J.neck, 0, 0.038, 0.006, 'head');
-    buildHead(J, M, P, archer, foot);
+    buildHead(J, M, P, archer, foot, n);
 
     // ---------------------------------------------------------------- posing API
     const tmp = { s: V3(0, 0, 0), b: V3(0, 0, 0) };
@@ -149,9 +151,9 @@
   }
 
   // ---------------------------------------------------------------- head
-  function buildHead(J, M, P, archer, foot) {
+  function buildHead(J, M, P, archer, foot, n) {
     const H = J.head, hc = V3(0, 0.055, 0.006), Sx = 0.046, Sy = 0.064, Sz = 0.055;
-    const skull = new T.SphereGeometry(1, 28, 20);
+    const skull = new T.SphereGeometry(1, n(28), n(20));
     displace(skull, v => {
       const ax = Math.abs(v.x), y = v.y, f = sstep(0, 0.6, v.z); let d = 0;
       d += 0.05 * gauss(v.x, y, 0, -0.8, 0.24, 0.15) * f;
@@ -180,7 +182,7 @@
       add(H, tube([[s * 0.002, hc.y - 0.027, hc.z + 0.057], [s * 0.016, hc.y - 0.03, hc.z + 0.053], [s * 0.028, hc.y - 0.028, hc.z + 0.046], [s * 0.034, hc.y - 0.018, hc.z + 0.041]], u => 0.0042 * (1 - u * 0.75), { flat: 0.7, tubular: 14, radial: 6 }), M.hair);
     });
     const shell = (phi0, phiL, th0, thL, sc) => {
-      const g = sphere(1, 28, 12, phi0, phiL, th0, thL);
+      const g = sphere(1, n(28), n(12), phi0, phiL, th0, thL);
       displace(g, v => { v.multiplyScalar(sc); if (v.y < -0.3) v.x *= 1 - 0.13 * sstep(-0.3, -0.95, v.y); v.set(v.x * Sx, v.y * Sy, v.z * Sz).add(hc); });
       add(H, g, M.hair);
     };
@@ -190,8 +192,8 @@
     if (archer) {
       // kirita helmet: gilded cone over a bronze brow band, aventail, plume
       const tb = joint(H, 0, hc.y + 0.028, hc.z - 0.004); tb.rotation.x = -0.06;
-      add(tb, lathe([[0.056, 0], [0.058, 0.018], [0.054, 0.045], [0.042, 0.075], [0.026, 0.1], [0.012, 0.125], [0.004, 0.15], [0.0001, 0.16]], 28, { xScale: 0.9 }), M.gold);
-      add(tb, lathe([[0.059, -0.004], [0.061, 0.004], [0.061, 0.018], [0.059, 0.024]], 28, { smooth: false, xScale: 0.9 }), M.bronze);
+      add(tb, lathe([[0.056, 0], [0.058, 0.018], [0.054, 0.045], [0.042, 0.075], [0.026, 0.1], [0.012, 0.125], [0.004, 0.15], [0.0001, 0.16]], n(28), { xScale: 0.9 }), M.gold);
+      add(tb, lathe([[0.059, -0.004], [0.061, 0.004], [0.061, 0.018], [0.059, 0.024]], n(28), { smooth: false, xScale: 0.9 }), M.bronze);
       const band = []; for (let i = 0; i <= 14; i++) { const a = -1.5 + i / 14 * 3; band.push([0.062 * 0.9 * Math.sin(a), 0.01, 0.062 * Math.cos(a)]); }
       add(tb, beads(band, 0.0026, 15), M.jewel);
       [-0.45, 0, 0.45].forEach(a => add(tb, new T.ConeGeometry(0.009, a ? 0.03 : 0.04, 4), M.gold, 0.06 * 0.9 * Math.sin(a), 0.035 + (a ? 0 : 0.005), 0.06 * Math.cos(a), -0.15, a, 0, 1, 1, 0.45));
@@ -201,8 +203,8 @@
     } else {
       // pagri with a peacock feather
       const tb = joint(H, 0, hc.y + 0.03, hc.z - 0.006); tb.scale.set(0.86, 0.82, 0.86); tb.rotation.x = -0.08;
-      add(tb, lathe([[0.061, 0], [0.066, 0.025], [0.067, 0.05], [0.062, 0.072], [0.048, 0.088], [0.025, 0.098], [0, 0.1]], 24, { xScale: 0.87 }), M.turban);
-      [[0.064, 0.014, 0.18, 'turban'], [0.066, 0.036, -0.18, 'turban2'], [0.061, 0.058, 0.16, 'turban']].forEach(([r, y, tz, m]) => add(tb, torus(r, 0.009, 6, 28), M[m], 0, y, 0, PI / 2, 0, tz, 0.87, 1, 1));
+      add(tb, lathe([[0.061, 0], [0.066, 0.025], [0.067, 0.05], [0.062, 0.072], [0.048, 0.088], [0.025, 0.098], [0, 0.1]], n(24), { xScale: 0.87 }), M.turban);
+      [[0.064, 0.014, 0.18, 'turban'], [0.066, 0.036, -0.18, 'turban2'], [0.061, 0.058, 0.16, 'turban']].forEach(([r, y, tz, m]) => add(tb, torus(r, 0.009, 6, n(28)), M[m], 0, y, 0, PI / 2, 0, tz, 0.87, 1, 1));
       add(tb, sphere(0.008, 10, 8), M.jewel, 0, 0.036, 0.075);
       if (foot) {
         // tail of the pagri falling behind the neck

@@ -36,31 +36,35 @@
   }
 
   // geometry shared by every horse (built once)
-  let GEO = null;
-  function geo() {
-    if (GEO) return GEO;
+  // (one cached set per level of detail)
+  const GEO = {};
+  function geo(q) {
+    if (GEO[q]) return GEO[q];
+    const n = v => Math.max(5, Math.round(v * q));
     const g = {};
-    g.foreUp = lathe([[0.072, 0.06], [0.068, -0.03], [0.054, -0.12], [0.038, -0.2], [0.03, -0.245], [0.031, -0.27]], 16, { zScale: 1.15, xScale: 0.78 });
-    g.hindUp = lathe([[0.1, 0.08], [0.104, 0.0], [0.09, -0.08], [0.066, -0.16], [0.045, -0.22], [0.035, -0.26], [0.036, -0.275]], 18, { xScale: 0.62 });
+    g.foreUp = lathe([[0.072, 0.06], [0.068, -0.03], [0.054, -0.12], [0.038, -0.2], [0.03, -0.245], [0.031, -0.27]], n(16), { zScale: 1.15, xScale: 0.78 });
+    g.hindUp = lathe([[0.1, 0.08], [0.104, 0.0], [0.09, -0.08], [0.066, -0.16], [0.045, -0.22], [0.035, -0.26], [0.036, -0.275]], n(18), { xScale: 0.62 });
     displace(g.hindUp, v => { if (v.z > 0) v.z += 0.02 * gauss(0, v.y, 0, -0.08, 1, 0.05); });   // stifle
-    g.canF = lathe([[0.029, 0.01], [0.024, -0.035], [0.022, -FORE_B + 0.04], [0.026, -FORE_B]], 12, { xScale: 0.8, zScale: 1.1 });
-    g.canH = lathe([[0.029, 0.01], [0.024, -0.04], [0.023, -HIND_B + 0.04], [0.027, -HIND_B]], 12, { xScale: 0.8, zScale: 1.1 });
-    g.wrapF = lathe([[0.0265, -0.035], [0.028, -0.06], [0.0275, -0.11]], 12, { smooth: false, xScale: 0.82, zScale: 1.1 });
-    g.wrapH = lathe([[0.0265, -0.045], [0.0285, -0.08], [0.028, -0.14]], 12, { smooth: false, xScale: 0.82, zScale: 1.1 });
-    g.pastern = lathe([[0.023, 0.005], [0.02, -0.03], [0.021, -PAST]], 10);
-    g.hoof = lathe([[0.023, 0.0], [0.029, -0.025], [0.034, -0.05], [0.0005, -0.051]], 12, { zScale: 1.1 });
-    return (GEO = g);
+    g.canF = lathe([[0.029, 0.01], [0.024, -0.035], [0.022, -FORE_B + 0.04], [0.026, -FORE_B]], n(12), { xScale: 0.8, zScale: 1.1 });
+    g.canH = lathe([[0.029, 0.01], [0.024, -0.04], [0.023, -HIND_B + 0.04], [0.027, -HIND_B]], n(12), { xScale: 0.8, zScale: 1.1 });
+    g.wrapF = lathe([[0.0265, -0.035], [0.028, -0.06], [0.0275, -0.11]], n(12), { smooth: false, xScale: 0.82, zScale: 1.1 });
+    g.wrapH = lathe([[0.0265, -0.045], [0.0285, -0.08], [0.028, -0.14]], n(12), { smooth: false, xScale: 0.82, zScale: 1.1 });
+    g.pastern = lathe([[0.023, 0.005], [0.02, -0.03], [0.021, -PAST]], n(10));
+    g.hoof = lathe([[0.023, 0.0], [0.029, -0.025], [0.034, -0.05], [0.0005, -0.051]], n(12), { zScale: 1.1 });
+    return (GEO[q] = g);
   }
 
   function build(M, HM, o) {
     o = o || {};
     const G = new T.Group(); G.name = 'Horse';
-    const J = {}, GE = geo();
+    // o.lod (0..1] lowers segment counts on every horse mesh (the Ratha's two-horse team uses it)
+    const q = o.lod || 1, n = v => Math.max(5, Math.round(v * q));
+    const J = {}, GE = geo(q);
     J.body = joint(G, 0, BODY_Y, 0, 'barrel');
 
     // --- barrel: lathe along z (tail -z, chest +z), shaped by displacement ---
     const BODY = [[0.001, -0.47], [0.075, -0.455], [0.135, -0.415], [0.172, -0.345], [0.186, -0.25], [0.18, -0.12], [0.172, 0.0], [0.176, 0.12], [0.184, 0.22], [0.176, 0.31], [0.145, 0.385], [0.085, 0.44], [0.001, 0.462]];
-    const bg = lathe(BODY, 40); bg.rotateX(PI / 2);
+    const bg = lathe(BODY, n(40)); bg.rotateX(PI / 2);
     displace(bg, v => {
       const up = Math.max(0, v.y) / 0.18;
       v.x *= 0.86 + 0.08 * gauss(0, v.z, 0, -0.3, 1, 0.12);                       // haunches
@@ -73,7 +77,7 @@
 
     // --- neck, mane ---
     J.neck = joint(J.body, 0, 0.07, 0.6, 'neck'); J.neck.rotation.x = 0.6;
-    const ng = lathe(NECK, 28, { xScale: NECK_X });
+    const ng = lathe(NECK, n(28), { xScale: NECK_X });
     displace(ng, v => { if (v.z < 0) v.z -= crestBulge(v.y); });
     add(J.neck, ng, HM.coat);
     const crest = []; for (let i = 0; i <= 8; i++) { const y = -0.03 + i * 0.048; crest.push([0, y, -(neckR(y) + crestBulge(y)) + 0.004]); }
@@ -86,7 +90,7 @@
 
     // --- head ---
     J.head = joint(J.neck, 0, 0.345, -0.01, 'head'); J.head.rotation.x = 0.4;
-    const hg = lathe([[0.001, -0.035], [0.048, -0.028], [0.07, 0.0], [0.074, 0.05], [0.064, 0.11], [0.052, 0.17], [0.046, 0.23], [0.048, 0.28], [0.04, 0.315], [0.001, 0.333]], 28);
+    const hg = lathe([[0.001, -0.035], [0.048, -0.028], [0.07, 0.0], [0.074, 0.05], [0.064, 0.11], [0.052, 0.17], [0.046, 0.23], [0.048, 0.28], [0.04, 0.315], [0.001, 0.333]], n(28));
     hg.rotateX(PI / 2);
     displace(hg, v => {
       v.x *= lerp(0.78, 0.62, clamp(v.z / 0.3, 0, 1));
@@ -94,10 +98,10 @@
       else v.y -= 0.03 * gauss(0, v.z, 0, 0.04, 1, 0.06) * Math.min(1, -v.y / 0.04);       // round jowl
     });
     add(J.head, hg, HM.coat);
-    add(J.head, sphere(1, 16, 10), HM.muzzle, 0, -0.006, 0.292, 0, 0, 0, 0.03, 0.036, 0.042);
+    add(J.head, sphere(1, n(16), n(10)), HM.muzzle, 0, -0.006, 0.292, 0, 0, 0, 0.03, 0.036, 0.042);
     [-1, 1].forEach(s => {
       add(J.head, sphere(1, 10, 8), HM.eye, s * 0.02, 0.006, 0.322, 0, 0, 0, 0.007, 0.011, 0.006);      // nostril
-      add(J.head, sphere(1, 12, 10), HM.eye, s * 0.05, 0.03, 0.075, 0, 0, 0, 0.01, 0.013, 0.014);      // eye
+      add(J.head, sphere(1, n(12), n(10)), HM.eye, s * 0.05, 0.03, 0.075, 0, 0, 0, 0.01, 0.013, 0.014);      // eye
       add(J.head, sphere(1, 10, 6, 0, PI * 2, 0, 1.2), HM.coat, s * 0.049, 0.036, 0.075, 0, 0, -s * 0.5, 0.012, 0.012, 0.016);   // brow
       const ear = J['ear' + (s < 0 ? 'R' : 'L')] = joint(J.head, s * 0.032, 0.05, -0.005);
       ear.rotation.set(-0.85, 0, -s * 0.12); ear.scale.setScalar(0.72);
@@ -110,8 +114,8 @@
     });
     add(J.head, tube([[-0.024, -0.03, 0.29], [0, -0.034, 0.326], [0.024, -0.03, 0.29]], 0.0018, { tubular: 6, radial: 4 }), HM.eye);   // mouth
     const loop = (z, rx, ry, n) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2; p.push([Math.cos(a) * rx, Math.sin(a) * ry, z]); } return p; };
-    add(J.head, tube(loop(0.225, 0.034, 0.05, 14), 0.004, { closed: true, tubular: 28, radial: 5 }), M.leather);   // noseband
-    add(J.head, tube(loop(0.012, 0.06, 0.075, 16), 0.0045, { closed: true, tubular: 32, radial: 5 }), M.leather);  // headstall
+    add(J.head, tube(loop(0.225, 0.034, 0.05, 14), 0.004, { closed: true, tubular: n(28), radial: 5 }), M.leather);   // noseband
+    add(J.head, tube(loop(0.012, 0.06, 0.075, 16), 0.0045, { closed: true, tubular: n(32), radial: 5 }), M.leather);  // headstall
     add(J.head, beads([[-0.052, 0.04, 0.025], [0, 0.064, 0.035], [0.052, 0.04, 0.025]], 0.0042, 9), M.goldPlain);   // browband
     add(J.head, plate(0.05, 0.15, 0.004, 0.012), M.gold, 0, 0.052, 0.135, -PI / 2 + 0.14, 0, 0);                    // chamfron
     add(J.head, sphere(0.009, 10, 8), M.jewel, 0, 0.058, 0.09);
@@ -120,18 +124,18 @@
     const pl = joint(J.head, 0, 0.068, -0.02); pl.rotation.x = -1.0;
     add(pl, lathe([[0.004, 0], [0.012, 0.012], [0.008, 0.024]], 10), M.gold);
     [-0.25, 0, 0.25].forEach(rz => {
-      const f = add(pl, tube([[0, 0.02, 0], [0, 0.07, -0.006], [0, 0.12, -0.022], [0, 0.15, -0.05]], u => 0.012 * Math.sin(PI * Math.min(1, u * 1.1)) + 0.002, { flat: 0.3, tubular: 12, radial: 6 }), M.feather);
+      const f = add(pl, tube([[0, 0.02, 0], [0, 0.07, -0.006], [0, 0.12, -0.022], [0, 0.15, -0.05]], u => 0.012 * Math.sin(PI * Math.min(1, u * 1.1)) + 0.002, { flat: 0.3, tubular: n(12), radial: n(6) }), M.feather);
       f.rotation.z = rz;
     });
 
     // --- tack on the body (joint frame: barrel centre at z 0.3) ---
     const collar = [[-0.152, 0.09, 0.62], [-0.132, 0.0, 0.7], [-0.072, -0.05, 0.75], [0, -0.062, 0.766], [0.072, -0.05, 0.75], [0.132, 0.0, 0.7], [0.152, 0.09, 0.62]];
-    add(J.body, tube(collar, 0.013, { flat: 0.45, tubular: 24, radial: 6 }), M.velvet);
+    add(J.body, tube(collar, 0.013, { flat: 0.45, tubular: n(24), radial: n(6) }), M.velvet);
     add(J.body, beads(collar.slice(1, 6).map(p => [p[0] * 1.06, p[1] - 0.018, p[2] + 0.012]), 0.0085, 9), M.goldPlain);   // bells
     J.withers = joint(J.body, 0, 0.24, 0.6);
-    add(J.body, sphere(1, 16, 8, 0, PI * 2, 0, PI / 2), M.velvet, 0, 0.205, 0.6, 0, 0, 0, 0.095, 0.05, 0.1);
-    add(J.body, torus(0.094, 0.004, 5, 24), M.gold, 0, 0.205, 0.6, PI / 2, 0, 0, 1, 1.05, 1);
-    add(J.body, tube(loop(0.48, 0.163, 0.192, 18).map(p => [p[0], p[1] - 0.01, p[2]]), 0.011, { closed: true, flat: 0.4, tubular: 36, radial: 5 }), M.leather);   // girth
+    add(J.body, sphere(1, n(16), n(8), 0, PI * 2, 0, PI / 2), M.velvet, 0, 0.205, 0.6, 0, 0, 0, 0.095, 0.05, 0.1);
+    add(J.body, torus(0.094, 0.004, 5, n(24)), M.gold, 0, 0.205, 0.6, PI / 2, 0, 0, 1, 1.05, 1);
+    add(J.body, tube(loop(0.48, 0.163, 0.192, 18).map(p => [p[0], p[1] - 0.01, p[2]]), 0.011, { closed: true, flat: 0.4, tubular: n(36), radial: 5 }), M.leather);   // girth
     // caparison (jhool) over the back
     const jg = new T.CylinderGeometry(0.196, 0.196, 0.34, 20, 1, true, 1.3, 3.68); jg.rotateX(PI / 2); jg.scale(0.88, 1, 1);
     add(J.body, jg, M.fabric, 0, 0.004, 0.3);
@@ -139,33 +143,33 @@
       const x = s * 0.196 * 0.88 * Math.sin(1.3), y = 0.004 - 0.196 * Math.cos(1.3);
       add(J.body, tube([[x, y, 0.13], [x, y, 0.47]], 0.005, { tubular: 4, radial: 5 }), M.gold);
       add(J.body, beads([[x * 1.01, y - 0.014, 0.14], [x * 1.01, y - 0.014, 0.46]], 0.0075, 6), M.goldPlain);
-      add(J.body, new T.CircleGeometry(0.042, 24), M.insignia, s * 0.17, 0.05, 0.3, 0, s * PI / 2, 0);
-      add(J.body, torus(0.043, 0.004, 5, 28), M.gold, s * 0.171, 0.05, 0.3, 0, s * PI / 2, 0);
+      add(J.body, new T.CircleGeometry(0.042, n(24)), M.insignia, s * 0.17, 0.05, 0.3, 0, s * PI / 2, 0);
+      add(J.body, torus(0.043, 0.004, 5, n(28)), M.gold, s * 0.171, 0.05, 0.3, 0, s * PI / 2, 0);
     });
 
     // --- tail ---
     J.tail = joint(J.body, 0, 0.11, -0.13); 
     const dock = [[0, 0.01, 0.02], [0, -0.01, -0.03], [0, -0.06, -0.06], [0, -0.13, -0.075]];
-    add(J.tail, tube(dock, [0.026, 0.02], { tubular: 10, radial: 8 }), HM.coat);
-    add(J.tail, tube(dock.map(p => [p[0], p[1], p[2] - 0.006]), [0.028, 0.03], { flat: 0.7, tubular: 10, radial: 8 }), HM.mane);
+    add(J.tail, tube(dock, [0.026, 0.02], { tubular: n(10), radial: n(8) }), HM.coat);
+    add(J.tail, tube(dock.map(p => [p[0], p[1], p[2] - 0.006]), [0.028, 0.03], { flat: 0.7, tubular: n(10), radial: n(8) }), HM.mane);
     add(J.tail, torus(0.027, 0.005, 5, 14), M.fabric2, 0, -0.04, -0.05, PI / 2 - 0.6, 0, 0);
     J.tail2 = joint(J.tail, 0, -0.125, -0.075);
-    add(J.tail2, tube([[0, 0, 0], [0, -0.08, -0.01], [0, -0.18, 0.0], [0, -0.3, 0.02]], u => 0.022 + 0.022 * Math.sin(PI * Math.min(1, u * 1.2)), { flat: 0.55, tubular: 14, radial: 8 }), HM.mane);
+    add(J.tail2, tube([[0, 0, 0], [0, -0.08, -0.01], [0, -0.18, 0.0], [0, -0.3, 0.02]], u => 0.022 + 0.022 * Math.sin(PI * Math.min(1, u * 1.2)), { flat: 0.55, tubular: n(14), radial: n(8) }), HM.mane);
 
     // --- legs ---
     const mkLeg = (fore, s) => {
       const key = (fore ? 'f' : 'h') + (s < 0 ? 'R' : 'L');
       const top = J[key] = joint(J.body, s * (fore ? 0.095 : 0.1), fore ? -0.07 : -0.03, fore ? 0.57 : 0);
       add(top, fore ? GE.foreUp : GE.hindUp, HM.coat);
-      if (fore) add(top, sphere(0.04, 10, 8), HM.coat, 0, -0.11, -0.035);
+      if (fore) add(top, sphere(0.04, n(10), n(8)), HM.coat, 0, -0.11, -0.035);
       const mid = J[key + 'k'] = joint(top, 0, -(fore ? FORE_A : HIND_A), 0);
-      add(mid, sphere(1, 10, 8), HM.coat, 0, 0, 0, 0, 0, 0, fore ? 0.028 : 0.029, fore ? 0.032 : 0.034, fore ? 0.034 : 0.036);
+      add(mid, sphere(1, n(10), n(8)), HM.coat, 0, 0, 0, 0, 0, 0, fore ? 0.028 : 0.029, fore ? 0.032 : 0.034, fore ? 0.034 : 0.036);
       if (!fore) add(mid, sphere(0.02, 8, 6), HM.coat, 0, 0.012, -0.03);
       add(mid, fore ? GE.canF : GE.canH, HM.coat2);
       add(mid, fore ? GE.wrapF : GE.wrapH, M.fabric2);
-      add(mid, torus(0.028, 0.0025, 5, 16), M.gold, 0, fore ? -0.035 : -0.045, 0, PI / 2, 0, 0, 0.82, 1.1, 1);
+      add(mid, torus(0.028, 0.0025, 5, n(16)), M.gold, 0, fore ? -0.035 : -0.045, 0, PI / 2, 0, 0, 0.82, 1.1, 1);
       const fet = J[key + 'f'] = joint(mid, 0, -(fore ? FORE_B : HIND_B), 0);
-      add(fet, sphere(0.027, 10, 8), HM.coat2);
+      add(fet, sphere(0.027, n(10), n(8)), HM.coat2);
       add(fet, GE.pastern, HM.coat2);
       const hoof = J[key + 'h'] = joint(fet, 0, -PAST, 0);
       add(hoof, GE.hoof, HM.hoof);

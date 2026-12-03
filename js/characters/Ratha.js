@@ -179,9 +179,9 @@
     const flagBase = Float32Array.from(flagG.attributes.position.array);
 
     // ---------------------------------------------------------------- crew
-    const archer = C.Warrior.build(M, P, { kind: 'archer' });
+    const archer = C.Warrior.build(M, P, { kind: 'archer', lod: 0.7 });
     archer.group.position.set(0.1, FLOOR, -0.1); car.add(archer.group);
-    const sarathi = C.Warrior.build(M, P, { kind: 'charioteer' });
+    const sarathi = C.Warrior.build(M, P, { kind: 'charioteer', lod: 0.7 });
     sarathi.group.position.set(-0.12, FLOOR, 0.06); car.add(sarathi.group);
     const bow = buildBow(M, S);
     J.bowHand = bow.group; archer.hands.L.grip.add(bow.group);
@@ -191,7 +191,7 @@
 
     // ---------------------------------------------------------------- horses, yoke, pole, reins
     const horses = [-1, 1].map((s, i) => {
-      const h = C.Horse.build(M, HM, { seed: i * 3 + (side === 'white' ? 1 : 2) });
+      const h = C.Horse.build(M, HM, { seed: i * 3 + (side === 'white' ? 1 : 2), lod: 0.5 });
       h.group.position.set(s * HX, 0, HZ); R0.add(h.group); return h;
     });
     J.yoke = joint(R0, 0, YOKE_Y, HZ + 0.6);
