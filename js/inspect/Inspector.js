@@ -115,7 +115,16 @@
       if (instant) { const v = this.viewPose(); this.camPos.copy(v.pos); this.camTgt.copy(v.tgt); this.camera.fov = v.fov; this.camera.updateProjectionMatrix(); }
     }
     viewPose() {
-      const [off, tgt, fov] = VIEWS[this.view], r = this.rigs[0], both = this.rigs.length > 1;
+      const r = this.rigs[0], both = this.rigs.length > 1;
+      // characters may frame their own close-ups (e.g. the Ratha: archer, charioteer, horse head, wheel)
+      const cv = r.character && r.character.views && r.character.views[this.view];
+      if (cv) {
+        const o = new T.Vector3(cv[0][0], cv[0][1], cv[0][2]).multiplyScalar(this.zoom).applyAxisAngle(new T.Vector3(0, 1, 0), this.yaw);
+        const t = new T.Vector3(cv[1][0], cv[1][1], cv[1][2]).add(r.root.position.clone().setY(0));
+        if (this.pitch) { const h = Math.hypot(o.x, o.z); o.y += h * Math.tan(this.pitch); }
+        return { pos: t.clone().add(o), tgt: t, fov: cv[2] };
+      }
+      const [off, tgt, fov] = VIEWS[this.view];
       const base = both && !['face', 'armour', 'sword', 'hands'].includes(this.view) ? new T.Vector3(0, 0, 0) : r.root.position.clone().setY(0);
       const scale = (both && base.x === 0 ? 1.55 : 1) * this.zoom;
       const o = new T.Vector3(off[0], off[1], off[2]).multiplyScalar(scale);
@@ -137,7 +146,8 @@
     async play(name) {
       const tok = ++this.tok; this.anim = name; this.reset();
       document.querySelectorAll('#anims button').forEach(b => b.classList.toggle('on', b.dataset.anim === name));
-      const label = (ANIMS.find(a => a[0] === name) || [0, name])[1]; $('anim').textContent = label;
+      const labelOf = a => { const c = this.rigs[0] && this.rigs[0].character, l = c && c.labels && c.labels[a]; return l || (ANIMS.find(x => x[0] === a) || [0, a])[1]; };
+      const label = labelOf(name); $('anim').textContent = label;
       const ok = () => tok === this.tok, S = this.S;
       const seq = {
         idle: async () => {},

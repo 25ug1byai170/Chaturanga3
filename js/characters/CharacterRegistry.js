@@ -7,8 +7,8 @@
   'use strict';
   const DEF = {
     king:   { id: 'maharaja',  name: 'Maharaja',  role: 'King',   status: 'approved', module: 'Maharaja', asset: null },
-    queen:  { id: 'maharani',  name: 'Maharani',  role: 'Queen',  status: 'review', module: 'Maharani', asset: null },
-    rook:   { id: 'ratha',     name: 'Ratha',     role: 'Rook',   status: 'legacy', module: null, asset: null },
+    queen:  { id: 'maharani',  name: 'Maharani',  role: 'Queen',  status: 'approved', module: 'Maharani', asset: null },
+    rook:   { id: 'ratha',     name: 'Ratha',     role: 'Rook',   status: 'approved', module: 'Ratha', asset: null },
     bishop: { id: 'gaja',      name: 'Gaja',      role: 'Bishop', status: 'legacy', module: null, asset: null },
     knight: { id: 'ashwarohi', name: 'Ashwarohi', role: 'Knight', status: 'legacy', module: null, asset: null },
     pawn:   { id: 'padati',    name: 'Padati',    role: 'Pawn',   status: 'legacy', module: null, asset: null }

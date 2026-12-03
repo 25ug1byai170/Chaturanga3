@@ -15,10 +15,10 @@ const sandbox = {
 sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 const load = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox, { filename: f });
-['vendor/three.min.js', 'js/Core.js', 'js/characters/CharacterKit.js', 'js/characters/Maharaja.js', 'js/characters/Maharani.js'].forEach(load);
+['vendor/three.min.js', 'js/Core.js', 'js/characters/CharacterKit.js', 'js/characters/Maharaja.js', 'js/characters/Maharani.js', 'js/characters/Horse.js', 'js/characters/Warrior.js', 'js/characters/Ratha.js'].forEach(load);
 
 const T = sandbox.THREE;
-const ch = { maharaja: sandbox.Characters.Maharaja, maharani: sandbox.Characters.Maharani }[name];
+const ch = { maharaja: sandbox.Characters.Maharaja, maharani: sandbox.Characters.Maharani, ratha: sandbox.Characters.Ratha }[name];
 if (!ch) { console.log('unknown character ' + name); process.exit(1); }
 const built = ch.build('white');
 

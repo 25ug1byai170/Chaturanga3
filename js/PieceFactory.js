@@ -370,6 +370,9 @@
           this.solver = (t) => solveElephant(el, this.loco, this.act, t, {}); break;
         }
         case 'rook': {
+          // high-detail character from the CharacterRegistry when available; legacy chariot otherwise
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('rook', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const ch = makeChariot(P, { side, seed }); ch.group.scale.setScalar(sc); m.add(ch.group); this.ch = ch;
           this.solver = (t) => solveChariot(ch, this.loco, this.act, t); break;
         }
