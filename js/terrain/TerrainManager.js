@@ -21,6 +21,28 @@
   const facing = side => side === 'white' ? Math.PI : 0;     // white advances towards rank 8 (-z)
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const SLOTS = { blade: 10, canopy: 3, cone: 2, trunk: 4, rock: 4, mound: 3, debris: 6 };
+  // A grass tuft: five thin, tapering blades that arch outwards from one root, shaded dark at the base.
+  // Local units: the instance scales x/z by the blade width (~0.03) and y by the height, so a lean of ~2
+  // local units puts the tips ~6 cm out from the root.
+  const tuftGeometry = () => {
+    const pos = [], col = [], idx = [], ROWS = 4;
+    for (let b = 0; b < 5; b++) {
+      const a = b * TAU / 5 + (b % 2) * 0.4, ca = Math.cos(a), sa = Math.sin(a);
+      const lean = 1.3 + (b % 3) * 0.6, tall = 1 - (b % 2) * 0.25, base = pos.length / 3;
+      for (let r = 0; r <= ROWS; r++) {
+        const t = r / ROWS, off = lean * Math.pow(t, 1.7), hw = 0.45 * (1 - t) + 0.02, y = tall * t;
+        // blade lies in the plane through the root, facing sideways (perpendicular to the lean)
+        pos.push(ca * off - sa * hw, y, sa * off + ca * hw, ca * off + sa * hw, y, sa * off - ca * hw);
+        const s = 0.45 + 0.55 * t; col.push(s, s, s, s, s, s);
+      }
+      for (let r = 0; r < ROWS; r++) { const v = base + r * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  };
 
   // ------------------------------------------------------------------ 3D relief
   // One height model drives the tile mesh, the props, the particles and the pieces' footing.
@@ -365,7 +387,7 @@ diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
     // ---------------------------------------------------------------- instanced vegetation
     buildVegetation() {
       const G = {
-        blade: new T.ConeGeometry(0.5, 1, 3).translate(0, 0.5, 0),
+        blade: tuftGeometry(),
         canopy: new T.IcosahedronGeometry(1, 0),
         cone: new T.ConeGeometry(1, 1, 6).translate(0, 0.5, 0),
         trunk: new T.CylinderGeometry(0.6, 1, 1, 5).translate(0, 0.5, 0),
@@ -379,6 +401,7 @@ diffuseColor.rgb = clamp(tCol, 0.0, 1.0);
       this.mesh = {}; this.inst = {};
       Object.keys(SLOTS).forEach(k => {
         const mat = new T.MeshStandardMaterial({ roughness: ROUGH[k], metalness: 0 });
+        if (k === 'blade') { mat.vertexColors = true; mat.side = T.DoubleSide; }
         if (SWAY[k] > 0) {
           const amp = SWAY[k].toFixed(2);
           mat.onBeforeCompile = sh => {
