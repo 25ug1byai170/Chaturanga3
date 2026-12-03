@@ -112,7 +112,7 @@
     });
 
     // --- scabbard + sheathed hilt, angled out over the flared ghagra ---
-    const scabTilt = joint(J.pelvis, 0.1, 0.05, 0.03); scabTilt.rotation.z = 0.36;
+    const scabTilt = joint(J.pelvis, 0.1, 0.05, 0.03); scabTilt.rotation.z = 0.24;
     J.scab = joint(scabTilt, 0, 0, 0); J.scab.rotation.x = PI / 2 + 0.62;   // hangs back along her left side J.scab.scale.setScalar(HAND);
     J.scab.add(scabbard(M));
     J.sheathHilt = hilt(M); J.scab.add(J.sheathHilt);
@@ -396,7 +396,7 @@
       d += 0.025 * gauss(ax, y, 0.33, 0.32, 0.25, 0.06) * f;         // soft brow
       d -= 0.035 * gauss(ax, y, 0.78, 0.2, 0.15, 0.2);               // temples
       d -= 0.02 * gauss(ax, y, 0.42, -0.32, 0.15, 0.15) * f;         // under the cheekbone
-      d += 0.03 * gauss(x, y, 0, -0.45, 0.2, 0.1) * f;               // mouth
+      d += 0.014 * gauss(x, y, 0, -0.45, 0.2, 0.1) * f;              // mouth
       return d;
     };
     const skull = new T.SphereGeometry(1, 44, 32);   // full resolution: the facial displacement needs it
@@ -414,14 +414,14 @@
     };
 
     // nose: slim bridge, small tip and alae
-    add(H, sphere(1, 14, 10), M.skin, 0, hc.y - 0.007, faceZ(0, hc.y - 0.007) - 0.0035, -0.22, 0, 0, 0.0045, 0.0125, 0.0075);
-    add(H, sphere(0.0047, 12, 9), M.skin, 0, hc.y - 0.017, faceZ(0, hc.y - 0.017) + 0.0045);
-    [-1, 1].forEach(s => add(H, sphere(0.0034, 9, 7), M.skin, s * 0.0062, hc.y - 0.019, faceZ(s * 0.0062, hc.y - 0.019) + 0.0018));
+    add(H, sphere(1, 14, 10), M.skin, 0, hc.y - 0.008, faceZ(0, hc.y - 0.008) - 0.0028, -0.26, 0, 0, 0.0036, 0.0135, 0.0062);
+    add(H, sphere(1, 12, 9), M.skin, 0, hc.y - 0.0185, faceZ(0, hc.y - 0.0185) + 0.0026, 0, 0, 0, 0.0036, 0.0031, 0.0033);
+    [-1, 1].forEach(s => add(H, sphere(0.0025, 9, 7), M.skin, s * 0.0047, hc.y - 0.0195, faceZ(s * 0.0047, hc.y - 0.0195) + 0.0006));
     // full lips with a cupid's bow
     const ly = hc.y - 0.03;
     add(H, tube([[-0.0105, ly - 0.001, faceZ(-0.0105, ly) - 0.001], [-0.004, ly + 0.0015, faceZ(-0.004, ly) + 0.0006], [0, ly + 0.0005, faceZ(0, ly) + 0.0008],
-      [0.004, ly + 0.0015, faceZ(0.004, ly) + 0.0006], [0.0105, ly - 0.001, faceZ(0.0105, ly) - 0.001]], 0.0025, { flat: 0.75, tubular: 14, radial: 8 }), S.lip);
-    add(H, sphere(1, 14, 10), S.lip, 0, ly - 0.0045, faceZ(0, ly - 0.0045) - 0.0018, 0, 0, 0, 0.0092, 0.0035, 0.0055);
+      [0.004, ly + 0.0015, faceZ(0.004, ly) + 0.0006], [0.0105, ly - 0.001, faceZ(0.0105, ly) - 0.001]], 0.0019, { flat: 0.6, tubular: 14, radial: 8 }), S.lip);
+    add(H, sphere(1, 14, 10), S.lip, 0, ly - 0.004, faceZ(0, ly - 0.004) - 0.0022, 0, 0, 0, 0.0085, 0.003, 0.0042);
     // eyes: proud of the socket, kohl lash line on the lid, winged corners, thin arched brows
     J.lids = [];
     [-1, 1].forEach(s => {
@@ -455,7 +455,7 @@
       add(jg, sphere(0.0024, 8, 6), M.pearl, 0, -0.021, 0);
     });
     // nath (nose ring) on the left nostril with a chain to the hair
-    const nx = 0.0062, ny = hc.y - 0.0245, nz = faceZ(nx, hc.y - 0.019) + 0.0016;
+    const nx = 0.0047, ny = hc.y - 0.0235, nz = faceZ(nx, hc.y - 0.0195) + 0.0008;
     add(H, torus(0.0075, 0.0007, 4, 28), M.goldPlain, nx + 0.001, ny, nz, 0, PI / 2 - 0.35, 0);
     add(H, beads([[nx + 0.0035, ny - 0.0055, nz + 0.001], [nx + 0.0055, ny - 0.0035, nz]], 0.0011, 3), M.pearl);
     add(H, sphere(0.0016, 8, 6), S.glass, nx + 0.0045, ny - 0.0068, nz + 0.0012);
