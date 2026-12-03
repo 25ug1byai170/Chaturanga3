@@ -284,7 +284,8 @@
       const k = this.engine.kingSquare(this.engine.turn), rig = this.pieces.rigAt(k[0], k[1]);
       this.audio.play('check'); this.ui.toast('Check!');
       if (rig) {   // threatened Maharaja flinches and raises his guard
-        this.S.tween(0.9, t => { rig.act.hit = Math.sin(t * Math.PI) * 0.55; rig.act.guard = Math.sin(t * Math.PI) * 0.8; }, { ease: Ease.linear }).then(() => { rig.act.hit = 0; rig.act.guard = 0; });
+        // check warning: the Maharaja starts, looks to the threat and reaches for his sword
+        this.S.tween(1.6, t => { rig.act.alert = Math.sin(t * Math.PI); rig.act.hit = Math.sin(Math.min(1, t * 4) * Math.PI) * 0.35; }, { ease: Ease.linear }).then(() => { rig.act.hit = 0; rig.act.alert = 0; });
         const p = this.board.squareCenter(k[0], k[1]); this.fx.ring(p.x, p.z, 0xff4030); this.cam.kick(0.12);
       }
     }
@@ -300,9 +301,10 @@
       const S = this.S;
       (async () => {
         await S.wait(0.8);
-        if (rig) { this.audio.play('fall'); await S.tween(1.6, t => { rig.act.defeat = t; rig.defeatSide = 1; }, { ease: Ease.inOut }); this.fx.dustPuff(p.x, p.z, 16, 1.6); }
-        if (wrig) { wrig.act.victory = 1; this.audio.play('victory'); this.fx.petals(wrig.root.position.x, wrig.root.position.z, 30); }
-        await S.wait(2.2);
+        // defeated Maharaja kneels and lays down his sword (non-graphic surrender)
+        if (rig) { this.audio.play('fall'); await S.tween(2.6, t => { rig.act.defeat = t; rig.defeatSide = 1; }, { ease: Ease.inOut }); this.fx.dustPuff(p.x, p.z, 16, 1.6); }
+        if (wrig) { this.audio.play('victory'); this.fx.petals(wrig.root.position.x, wrig.root.position.z, 30); S.tween(0.9, t => wrig.act.victory = t, { ease: Ease.out }); }
+        await S.wait(1.6);
         this.ui.setBusy(false); this.ui.setTurn(loser, 'checkmate');
         const w = ARMY[winner];
         this.ui.showOver('victory', 'Victory', w.name + ' (' + (winner === 'white' ? 'White' : 'Black') + ')',

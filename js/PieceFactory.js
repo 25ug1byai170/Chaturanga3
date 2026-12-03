@@ -327,7 +327,8 @@
       this.P = root.Assets.armyPalette(side);
       this.root = new T.Group(); this.root.name = `${side}-${type}`;
       this.model = new T.Group(); this.root.add(this.model);
-      this.act = { windup: 0, strike: 0, guard: 0, hit: 0, defeat: 0, victory: 0, rear: 0, swat: 0, spin: 0 };
+      // alert: check warning; draw: weapon drawn without attacking; royal: ceremonial stance (inspector)
+      this.act = { windup: 0, strike: 0, guard: 0, hit: 0, defeat: 0, victory: 0, rear: 0, swat: 0, spin: 0, alert: 0, draw: 0, royal: 0 };
       this.loco = { phase: 0, amp: 0, dist: 0 };
       this.sq = null; this.defeatSide = 1; this.lunge = 0; this.hover = 0; this.time = 0;
       this.baseYaw = side === 'white' ? Math.PI : 0;
@@ -373,10 +374,16 @@
           this.solver = (t) => solveChariot(ch, this.loco, this.act, t); break;
         }
         case 'queen': {
+          // high-detail character from the CharacterRegistry when available; legacy figure otherwise
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('queen', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const h = H.build({ P, side, kind: 'queen', style: 'sweep', shield: true, scale: sc, seed });
           h.group.scale.setScalar(sc); m.add(h.group); this.h = h; this.solver = (t) => H.solve(h, this.loco, this.act, t, {}); break;
         }
         case 'king': {
+          // high-detail character from the CharacterRegistry when available; legacy figure otherwise
+          const C = root.CharacterRegistry && root.CharacterRegistry.build('king', side);
+          if (C) { m.add(C.group); this.character = C; this.ownsBody = !!C.ownsBody; this.solver = (t) => C.solve(this.loco, this.act, t); break; }
           const h = H.build({ P, side, kind: 'king', style: 'sword', scale: sc, seed });
           h.group.scale.setScalar(sc); m.add(h.group); this.h = h;
           // royal chhatra (parasol) held behind the king
@@ -401,7 +408,10 @@
       // whole-body channels
       let y = 0.055, rx = 0, rz = 0, ry = 0, px = 0, pz = 0;
       const D = a.defeat, Hh = a.hit;
-      if (this.type === 'pawn' || this.type === 'queen' || this.type === 'king') {
+      if (this.ownsBody) {
+        // the character animates its own kneel / defeat; only travel offsets apply here
+        if (this.act.spin) ry = this.act.spin * Math.PI * 2;
+      } else if (this.type === 'pawn' || this.type === 'queen' || this.type === 'king') {
         const kneel = clamp(D / 0.4, 0, 1), fall = clamp((D - 0.3) / 0.7, 0, 1);
         rx = -1.5 * fall; y += 0.07 * fall - 0.12 * kneel * (1 - fall);
         rz = 0.15 * fall * this.defeatSide;

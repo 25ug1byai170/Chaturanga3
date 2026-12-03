@@ -129,7 +129,8 @@ let active = !process.env.FROM;
   await run('check', null, ['e2e4', 'f7f6', 'd1h5'], () => ({ ok: window.game.engine.status() === 'check' && window.game.state === 'idle', msg: 'status check, game continues' }));
   await run("fool's mate", null, ['f2f3', 'e7e5', 'g2g4', 'd8h4'], () => ({ ok: window.game.engine.status() === 'checkmate' && window.game.state === 'over', msg: 'checkmate -> game over' }));
   if (active && (!only || "fool's mate".includes(only))) {
-    await sleep(5500); await snap('13-checkmate.png');
+    await page.waitForFunction(() => !document.getElementById('over').classList.contains('hidden'), { timeout: 20000 }).catch(() => {});
+    await snap('13-checkmate.png');
     const over = await page.evaluate(() => ({ shown: !document.getElementById('over').classList.contains('hidden'), title: document.getElementById('over-title').textContent }));
     total++; if (!over.shown) fails++; say(`${over.shown ? 'ok  ' : 'FAIL'} victory screen shown: ${over.title}`);
     const blocked = await page.evaluate(async () => { const r = await window.game.tryMove([6, 0], [5, 0]); return r === null; });
